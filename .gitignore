@@ -1,0 +1,27 @@
+# Variáveis de ambiente e segredos OAuth 2.0
+.env
+credentials/*.json
+credentials/*.tmp
+
+# Banco de dados SQLite local ( e arquivos WAL/journal )
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# Currículo pessoal em PDF
+assets/*.pdf
+
+# Logs de execução
+logs/*.log*
+
+# Ambientes virtuais e cache Python (Windows e Kali Linux)
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
