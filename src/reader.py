@@ -317,6 +317,68 @@ class GmailReader:
         except HttpError as exc:
             self._handle_http_error(exc, context=f"remover label UNREAD de '{clean_id}'")
 
+    def get_or_create_label(self, label_name: str) -> str:
+        """Retorna o ID de uma label do Gmail, criando-a caso ainda não exista.
+
+        Labels aninhadas usam `/` no nome (ex: `AutoVaga/Vagas`). O resultado é
+        mantido em cache na instância para evitar chamadas repetidas à API.
+        """
+        clean_name = label_name.strip()
+        if not clean_name:
+            raise ValueError("O nome da label não pode ser vazio.")
+
+        cache: dict[str, str] = self.__dict__.setdefault("_label_cache", {})
+        if clean_name in cache:
+            return cache[clean_name]
+
+        try:
+            labels_api = self.service.users().labels()
+            response: dict[str, Any] = labels_api.list(userId=self.user_id).execute()
+            for label in response.get("labels", []):
+                if str(label.get("name", "")).lower() == clean_name.lower():
+                    cache[clean_name] = str(label["id"])
+                    return cache[clean_name]
+
+            created: dict[str, Any] = labels_api.create(
+                userId=self.user_id,
+                body={
+                    "name": clean_name,
+                    "labelListVisibility": "labelShow",
+                    "messageListVisibility": "show",
+                },
+            ).execute()
+            cache[clean_name] = str(created["id"])
+            logger.info("Label '%s' criada no Gmail.", clean_name)
+            return cache[clean_name]
+        except (TransportError, TimeoutError, ConnectionError, OSError) as exc:
+            raise ReaderNetworkError(
+                f"Falha de rede ao obter/criar label '{clean_name}': {exc}"
+            ) from exc
+        except HttpError as exc:
+            self._handle_http_error(exc, context=f"obter/criar label '{clean_name}'")
+            raise  # pragma: no cover
+
+    def add_label(self, message_id: str, label_name: str) -> None:
+        """Aplica uma label (criando-a se necessário) mantendo a mensagem como não lida."""
+        clean_id = message_id.strip()
+        if not clean_id:
+            raise ValueError("O parâmetro 'message_id' não pode ser vazio.")
+
+        label_id = self.get_or_create_label(label_name)
+        try:
+            self.service.users().messages().modify(
+                userId=self.user_id,
+                id=clean_id,
+                body={"addLabelIds": [label_id]},
+            ).execute()
+            logger.debug("Label '%s' aplicada à mensagem '%s'.", label_name, clean_id)
+        except (TransportError, TimeoutError, ConnectionError, OSError) as exc:
+            raise ReaderNetworkError(
+                f"Falha de rede ao aplicar label em '{clean_id}': {exc}"
+            ) from exc
+        except HttpError as exc:
+            self._handle_http_error(exc, context=f"aplicar label em '{clean_id}'")
+
     @classmethod
     def parse_raw_rfc2822(
         cls,

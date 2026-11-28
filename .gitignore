@@ -9,8 +9,9 @@ data/*.db-journal
 data/*.db-wal
 data/*.db-shm
 
-# Currículo pessoal em PDF
-assets/*.pdf
+# Currículo pessoal (PDF, HTML, MD e quaisquer outros arquivos com dados pessoais)
+assets/*
+!assets/.gitkeep
 
 # Logs de execução
 logs/*.log*

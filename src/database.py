@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS envios (
     thread_id TEXT,
     remetente TEXT NOT NULL,
     assunto TEXT,
-    status TEXT NOT NULL, -- 'ENVIADO', 'IGNORADO', 'ERRO'
+    status TEXT NOT NULL, -- 'ENVIADO', 'IGNORADO', 'SINALIZADO', 'ERRO'
     enviado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 """
@@ -38,6 +38,7 @@ class EnvioStatus(str, Enum):
 
     ENVIADO = "ENVIADO"
     IGNORADO = "IGNORADO"
+    SINALIZADO = "SINALIZADO"  # Vaga real marcada com label para candidatura manual
     ERRO = "ERRO"
 
 

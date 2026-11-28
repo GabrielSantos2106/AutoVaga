@@ -28,7 +28,7 @@ from src.auth import (
     TokenRefreshError,
 )
 from src.database import DatabaseError, DatabaseManager, EnvioStatus
-from src.filter import ProposalFilter
+from src.filter import DEFAULT_RECRUITING_PLATFORM_DOMAINS, ProposalFilter
 from src.reader import GmailReader, ReaderError, ReaderNetworkError
 from src.sender import AttachmentError, GmailSender, SenderError
 
@@ -142,6 +142,11 @@ class CurriculumBotOrchestrator:
             positive_keywords=self.settings.keywords_interest,
             negative_keywords=self.settings.keywords_negative,
             own_email=account_email,
+            no_reply_keywords=self.settings.keywords_no_reply,
+            platform_domains=[
+                *DEFAULT_RECRUITING_PLATFORM_DOMAINS,
+                *self.settings.recruiting_platform_domains_extra,
+            ],
         )
         sender = GmailSender(
             service=service,
@@ -170,6 +175,7 @@ class CurriculumBotOrchestrator:
             return
 
         sent_count = 0
+        flagged_count = 0
         ignored_count = 0
         skipped_history_count = 0
         error_count = 0
@@ -194,6 +200,29 @@ class CurriculumBotOrchestrator:
                 # 3. Extração do conteúdo e triagem heurística
                 email_data = reader.get_message_details(msg_id)
                 evaluation = proposal_filter.evaluate(email_data)
+
+                if evaluation.should_flag:
+                    # Vaga real sem resposta automática (LinkedIn, Gupy, rejeições...):
+                    # aplica label e mantém como não lida para candidatura manual.
+                    if self.dry_run:
+                        logger.info(
+                            "[DRY-RUN] Sinalizaria '%s' (%s) com a label '%s' -> %s",
+                            email_data.subject,
+                            email_data.sender,
+                            self.settings.flag_label,
+                            evaluation.reason,
+                        )
+                    else:
+                        reader.add_label(msg_id, self.settings.flag_label)
+                        self.db.register_envio(
+                            message_id=msg_id,
+                            thread_id=email_data.thread_id,
+                            remetente=email_data.sender or "desconhecido",
+                            assunto=email_data.subject,
+                            status=EnvioStatus.SINALIZADO,
+                        )
+                    flagged_count += 1
+                    continue
 
                 if not evaluation.is_approved:
                     logger.info(
@@ -284,8 +313,9 @@ class CurriculumBotOrchestrator:
                 error_count += 1
 
         logger.info(
-            "Ciclo finalizado | enviados=%d | ignorados=%d | ja_no_historico=%d | erros=%d",
+            "Ciclo finalizado | enviados=%d | sinalizados=%d | ignorados=%d | ja_no_historico=%d | erros=%d",
             sent_count,
+            flagged_count,
             ignored_count,
             skipped_history_count,
             error_count,

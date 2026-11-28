@@ -97,7 +97,10 @@ class AppSettings:
     # Triagem Heurística
     keywords_interest: tuple[str, ...]
     keywords_negative: tuple[str, ...]
+    keywords_no_reply: tuple[str, ...] | None
+    recruiting_platform_domains_extra: tuple[str, ...]
     own_email: str
+    flag_label: str
 
     # Resposta e Anexo PDF
     resume_pdf_path: Path
@@ -150,6 +153,15 @@ class AppSettings:
                 DEFAULT_NEGATIVE_KEYWORDS,
             ),
             own_email=os.getenv("OWN_EMAIL", "").strip().lower(),
+            keywords_no_reply=(
+                _parse_csv(os.getenv("KEYWORDS_NO_REPLY"), ())
+                or None  # None -> usa a lista padrão do filter.py
+            ),
+            recruiting_platform_domains_extra=_parse_csv(
+                os.getenv("RECRUITING_PLATFORM_DOMAINS"),
+                (),
+            ),
+            flag_label=os.getenv("GMAIL_FLAG_LABEL", "").strip() or "AutoVaga/Vagas",
             resume_pdf_path=_resolve_project_path(
                 os.getenv("RESUME_PDF_PATH", ""),
                 "assets/curriculo.pdf",
