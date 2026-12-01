@@ -8,6 +8,7 @@ um loop agendado resiliente a falhas de rede e com desligamento gracioso.
 from __future__ import annotations
 
 import argparse
+import getpass
 import logging
 import signal
 import sys
@@ -24,7 +25,7 @@ try:
 except ImportError:
     TransportError = HttpError = Exception  # type: ignore[assignment,misc]
 
-from config.settings import AppSettings
+from config.settings import AppSettings, store_password_in_keyring
 from src.auth import (
     AuthError,
     AuthNetworkError,
@@ -392,7 +393,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--auth-only",
         action="store_true",
-        help="Apenas gera/valida o token.json via OAuth 2.0 e encerra.",
+        help="Apenas gera/valida credenciais (Senha de App ou OAuth 2.0) e encerra.",
+    )
+    parser.add_argument(
+        "--store-password",
+        action="store_true",
+        help="Salva/atualiza a Senha de App do Gmail no cofre criptografado do SO (keyring).",
     )
     return parser.parse_args()
 
@@ -402,6 +408,22 @@ def main() -> int:
     args = parse_args()
     settings = AppSettings.from_env()
     setup_logging(settings)
+
+    if args.store_password:
+        email_addr = settings.gmail_email or input("Digite seu e-mail Gmail: ").strip().lower()
+        secret_pwd = getpass.getpass(f"Digite a Senha de App (16 letras) para {email_addr}: ")
+        try:
+            verify_app_password_credentials(email_addr, secret_pwd)
+            store_password_in_keyring(email_addr, secret_pwd)
+            logger.info(
+                "Senha de App validada e armazenada com segurança no cofre do SO para '%s'. "
+                "Você já pode deixar GMAIL_APP_PASSWORD vazia no .env!",
+                email_addr,
+            )
+            return 0
+        except (AuthError, ValueError) as exc:
+            logger.error("Não foi possível salvar a senha no cofre: %s", exc)
+            return 1
 
     if args.auth_only:
         try:

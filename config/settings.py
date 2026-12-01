@@ -7,11 +7,15 @@ garantindo portabilidade total entre Windows e Linux (incluindo execução via
 
 from __future__ import annotations
 
+import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
+KEYRING_SERVICE_NAME = "AutoVaga"
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
 
@@ -78,13 +82,41 @@ def _parse_positive_int(raw_value: str | None, default: int) -> int:
         return default
 
 
+def load_password_from_keyring(email_address: str) -> str:
+    """Busca a Senha de App criptografada no cofre nativo do SO (Windows Credential Manager / Linux Keyring)."""
+    clean_email = email_address.strip().lower()
+    if not clean_email:
+        return ""
+    try:
+        import keyring
+
+        stored = keyring.get_password(KEYRING_SERVICE_NAME, clean_email)
+        return stored.replace(" ", "").strip() if stored else ""
+    except Exception as exc:
+        logger.debug("Keyring indisponível ao consultar credencial: %s", exc)
+        return ""
+
+
+def store_password_in_keyring(email_address: str, app_password: str) -> None:
+    """Salva a Senha de App de forma criptografada no cofre nativo do SO."""
+    import keyring
+
+    clean_email = email_address.strip().lower()
+    clean_pwd = app_password.replace(" ", "").strip()
+    if not clean_email or "@" not in clean_email:
+        raise ValueError("E-mail inválido para armazenamento no cofre.")
+    if len(clean_pwd) < 16:
+        raise ValueError("A Senha de App deve ter 16 caracteres.")
+    keyring.set_password(KEYRING_SERVICE_NAME, clean_email, clean_pwd)
+
+
 @dataclass(frozen=True)
 class AppSettings:
     """Objeto imutável contendo todas as configurações operacionais do bot."""
 
-    # Autenticação Senha de App (IMAP/SMTP) — se preenchida, dispensa OAuth 2.0
+    # Autenticação Senha de App (IMAP/SMTP) — oculta em repr() contra vazamento em logs/debug
     gmail_email: str
-    gmail_app_password: str
+    gmail_app_password: str = field(repr=False)
 
     # OAuth 2.0 & Gmail API (alternativa quando GMAIL_APP_PASSWORD estiver vazia)
     credentials_path: Path
@@ -140,7 +172,10 @@ class AppSettings:
             os.getenv("GMAIL_EMAIL", "").strip().lower()
             or os.getenv("OWN_EMAIL", "").strip().lower()
         )
-        raw_app_pwd = os.getenv("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+        raw_app_pwd = (
+            load_password_from_keyring(gmail_email)
+            or os.getenv("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+        )
 
         return cls(
             gmail_email=gmail_email,
