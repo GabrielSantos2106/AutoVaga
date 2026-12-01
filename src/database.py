@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS envios (
     thread_id TEXT,
     remetente TEXT NOT NULL,
     assunto TEXT,
-    status TEXT NOT NULL, -- 'ENVIADO', 'IGNORADO', 'SINALIZADO', 'ERRO'
+    status TEXT NOT NULL, -- 'ENVIADO', 'IGNORADO', 'SINALIZADO', 'APLICADO', 'DESCARTADO', 'ERRO'
     enviado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 """
@@ -38,7 +38,9 @@ class EnvioStatus(str, Enum):
 
     ENVIADO = "ENVIADO"
     IGNORADO = "IGNORADO"
-    SINALIZADO = "SINALIZADO"  # Vaga real marcada com label para candidatura manual
+    SINALIZADO = "SINALIZADO"    # Vaga real marcada com label para revisão/candidatura
+    APLICADO = "APLICADO"        # Candidatura já realizada (manual ou assistida)
+    DESCARTADO = "DESCARTADO"    # Vaga analisada e descartada por incompatibilidade
     ERRO = "ERRO"
 
 
@@ -87,6 +89,8 @@ class DatabaseManager:
         try:
             conn = sqlite3.connect(self.db_path, timeout=15.0)
             conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA busy_timeout=15000;")
             yield conn
             conn.commit()
         except sqlite3.IntegrityError:
@@ -235,6 +239,32 @@ class DatabaseManager:
         with self.get_connection() as conn:
             rows = conn.execute(query, params).fetchall()
             return [self._row_to_record(row) for row in rows]
+
+    def update_status(self, message_id: str, new_status: EnvioStatus | str) -> bool:
+        """Atualiza o status de um registro já existente (ex: `SINALIZADO` -> `APLICADO`)."""
+        clean_id = message_id.strip()
+        if not clean_id:
+            raise ValueError("O parâmetro 'message_id' não pode ser vazio.")
+        normalized_status = self._validate_status(new_status)
+
+        with self.get_connection() as conn:
+            cursor = conn.execute(
+                "UPDATE envios SET status = ? WHERE message_id = ?;",
+                (normalized_status, clean_id),
+            )
+            return cursor.rowcount > 0
+
+    def count_by_status(self) -> dict[str, int]:
+        """Retorna a contagem agregada de registros agrupada por `status`."""
+        counts: dict[str, int] = {item.value: 0 for item in EnvioStatus}
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                "SELECT status, COUNT(*) AS total FROM envios GROUP BY status;"
+            ).fetchall()
+            for row in rows:
+                counts[str(row["status"])] = int(row["total"])
+        counts["TOTAL"] = sum(v for k, v in counts.items() if k != "TOTAL")
+        return counts
 
     @staticmethod
     def _validate_status(status: EnvioStatus | str) -> str:

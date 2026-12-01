@@ -17,8 +17,12 @@ from types import FrameType
 from typing import TYPE_CHECKING
 
 import schedule
-from google.auth.exceptions import TransportError
-from googleapiclient.errors import HttpError
+
+try:
+    from google.auth.exceptions import TransportError
+    from googleapiclient.errors import HttpError
+except ImportError:
+    TransportError = HttpError = Exception  # type: ignore[assignment,misc]
 
 from config.settings import AppSettings
 from src.auth import (
@@ -29,6 +33,11 @@ from src.auth import (
 )
 from src.database import DatabaseError, DatabaseManager, EnvioStatus
 from src.filter import DEFAULT_RECRUITING_PLATFORM_DOMAINS, ProposalFilter
+from src.imap_smtp import (
+    ImapGmailReader,
+    SmtpGmailSender,
+    verify_app_password_credentials,
+)
 from src.reader import GmailReader, ReaderError, ReaderNetworkError
 from src.sender import AttachmentError, GmailSender, SenderError
 
@@ -111,33 +120,70 @@ class CurriculumBotOrchestrator:
             temp_validator.validate_resume_pdf()
             logger.info("Currículo PDF validado em '%s'.", self.settings.resume_pdf_path)
 
-        self.authenticator.get_credentials(interactive=interactive_auth)
-        logger.info("Ambiente inicializado com sucesso (dry_run=%s).", self.dry_run)
+        if self.settings.use_app_password:
+            verify_app_password_credentials(
+                self.settings.gmail_email,
+                self.settings.gmail_app_password,
+            )
+            logger.info(
+                "Ambiente inicializado em modo Senha de App IMAP/SMTP (%s | dry_run=%s).",
+                self.settings.gmail_email,
+                self.dry_run,
+            )
+        else:
+            self.authenticator.get_credentials(interactive=interactive_auth)
+            logger.info("Ambiente inicializado em modo OAuth 2.0 (dry_run=%s).", self.dry_run)
 
     def run_cycle(self) -> None:
         """Executa um ciclo completo do pipeline (Polling -> Histórico -> Filtro -> Envio)."""
         logger.info("Iniciando ciclo de verificação na caixa de entrada...")
 
-        try:
-            # No loop em background usamos interactive=False para nunca travar aguardando navegador
-            service = self.authenticator.build_service(interactive=False)
-        except AuthNetworkError as exc:
-            logger.warning(
-                "Sem conexão para renovar token OAuth neste ciclo (%s). Nova tentativa no próximo agendamento.",
-                exc,
+        imap_reader: ImapGmailReader | None = None
+        if self.settings.use_app_password:
+            account_email = self.settings.gmail_email
+            imap_reader = ImapGmailReader(
+                email_address=account_email,
+                app_password=self.settings.gmail_app_password,
+                max_results=self.settings.max_results,
             )
-            return
-        except (TokenRefreshError, AuthError) as exc:
-            logger.error("Erro crítico de autenticação OAuth: %s", exc)
-            return
+            reader: GmailReader | ImapGmailReader = imap_reader
+            sender: GmailSender | SmtpGmailSender = SmtpGmailSender(
+                email_address=account_email,
+                app_password=self.settings.gmail_app_password,
+                resume_pdf_path=self.settings.resume_pdf_path,
+                reply_body_text=self.settings.reply_body_text,
+                sender_name=self.settings.sender_name,
+                subject_prefix=self.settings.reply_subject_prefix,
+            )
+        else:
+            try:
+                # No loop em background usamos interactive=False para nunca travar aguardando navegador
+                service = self.authenticator.build_service(interactive=False)
+            except AuthNetworkError as exc:
+                logger.warning(
+                    "Sem conexão para renovar token OAuth neste ciclo (%s). Nova tentativa no próximo agendamento.",
+                    exc,
+                )
+                return
+            except (TokenRefreshError, AuthError) as exc:
+                logger.error("Erro crítico de autenticação OAuth: %s", exc)
+                return
 
-        account_email = self.settings.own_email or fetch_authenticated_email(service)
+            account_email = self.settings.own_email or fetch_authenticated_email(service)
+            reader = GmailReader(
+                service=service,
+                search_query=self.settings.search_query,
+                max_results=self.settings.max_results,
+            )
+            sender = GmailSender(
+                service=service,
+                resume_pdf_path=self.settings.resume_pdf_path,
+                reply_body_text=self.settings.reply_body_text,
+                sender_name=self.settings.sender_name,
+                sender_email=account_email,
+                subject_prefix=self.settings.reply_subject_prefix,
+            )
 
-        reader = GmailReader(
-            service=service,
-            search_query=self.settings.search_query,
-            max_results=self.settings.max_results,
-        )
         proposal_filter = ProposalFilter(
             positive_keywords=self.settings.keywords_interest,
             negative_keywords=self.settings.keywords_negative,
@@ -148,14 +194,20 @@ class CurriculumBotOrchestrator:
                 *self.settings.recruiting_platform_domains_extra,
             ],
         )
-        sender = GmailSender(
-            service=service,
-            resume_pdf_path=self.settings.resume_pdf_path,
-            reply_body_text=self.settings.reply_body_text,
-            sender_name=self.settings.sender_name,
-            sender_email=account_email,
-            subject_prefix=self.settings.reply_subject_prefix,
-        )
+
+        try:
+            self._process_inbox_cycle(reader, proposal_filter, sender)
+        finally:
+            if imap_reader is not None:
+                imap_reader.close()
+
+    def _process_inbox_cycle(
+        self,
+        reader: GmailReader | ImapGmailReader,
+        proposal_filter: ProposalFilter,
+        sender: GmailSender | SmtpGmailSender,
+    ) -> None:
+        """Executa polling, filtro, sinalização e resposta com recursos já abertos."""
 
         # 1. Polling das mensagens não lidas
         try:
@@ -353,6 +405,17 @@ def main() -> int:
 
     if args.auth_only:
         try:
+            if settings.use_app_password:
+                verify_app_password_credentials(
+                    settings.gmail_email,
+                    settings.gmail_app_password,
+                )
+                logger.info(
+                    "Login IMAP validado com sucesso via Senha de App para '%s'!",
+                    settings.gmail_email,
+                )
+                return 0
+
             auth = GmailAuthenticator(
                 credentials_path=settings.credentials_path,
                 token_path=settings.token_path,
@@ -366,7 +429,7 @@ def main() -> int:
             )
             return 0
         except AuthError as exc:
-            logger.error("Falha na configuração OAuth 2.0: %s", exc)
+            logger.error("Falha na autenticação: %s", exc)
             return 1
 
     stop_event = threading.Event()

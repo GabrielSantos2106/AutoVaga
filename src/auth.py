@@ -14,11 +14,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Sequence
 
 from dotenv import load_dotenv
-from google.auth.exceptions import RefreshError, TransportError
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from googleapiclient.discovery import build
+try:
+    from google.auth.exceptions import RefreshError, TransportError
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    from googleapiclient.discovery import build
+except ImportError:  # Permite usar AuthError/AuthNetworkError no modo Senha de App sem libs OAuth
+    RefreshError = TransportError = Exception  # type: ignore[assignment,misc]
+    Request = Credentials = InstalledAppFlow = build = None  # type: ignore[assignment,misc]
 
 if TYPE_CHECKING:
     from googleapiclient.discovery import Resource

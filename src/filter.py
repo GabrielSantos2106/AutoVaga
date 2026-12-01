@@ -170,6 +170,22 @@ DEFAULT_RECRUITING_PLATFORM_DOMAINS: tuple[str, ...] = (
 # sinalizar notificações sociais (curtidas, comentários) só porque o menu do e-mail tem "Vagas".
 _MIN_PLATFORM_SCORE = 2
 
+# Fora de plataformas de vagas conhecidas, exigimos ao menos 1 termo explícito de contexto
+# de recrutamento/carreira para evitar falsos positivos em alertas técnicos ("Google Cloud",
+# chamados de "suporte técnico" de operadora, notificações da AWS etc.).
+_JOB_CONTEXT_RE = re.compile(
+    r"\b(?:"
+    r"vagas?|oportunidades?|recrutamento|recrutador(?:a|es|as)?|processos?\s+seletivos?|"
+    r"selec(?:ao|oes)|entrevistas?|candidaturas?|curriculos?|contratac(?:ao|oes)|"
+    r"contratando|estagios?|estagiari(?:o|a|os|as)|trainees?|jovem\s+aprendiz|"
+    r"carreiras?|talentos?|rh|recursos\s+humanos|pretensao\s+salarial|remuneracao|"
+    r"clt|freela|freelancer|"
+    r"jobs?|opportunit(?:y|ies)|hiring|positions?|roles?|recruiters?|recruitment|"
+    r"interviews?|internships?|interns?|resumes?|cv|careers?"
+    r")\b",
+    flags=re.IGNORECASE,
+)
+
 # Padrões fixos de segurança para bloquear caixas sem resposta e daemons de bounce
 _SYSTEM_SENDER_RE = re.compile(
     r"(?:^|[._+-])(?:no-?reply|donotreply|do-not-reply|mailer-daemon|postmaster|bounce|autoreply)(?:$|[._+-@])",
@@ -403,6 +419,18 @@ class ProposalFilter:
                 reason=(
                     f"Ignorado: termos de interesse insuficientes "
                     f"({len(matched_pos)} termo(s), score={score})."
+                ),
+                matched_positive=matched_tuple,
+                score=score,
+                platform=platform,
+            )
+
+        if platform is None and not _JOB_CONTEXT_RE.search(proposal_text):
+            return FilterResult(
+                action=FilterAction.IGNORAR,
+                reason=(
+                    f"Ignorado: mencionou tecnologia ({', '.join(matched_tuple)}), "
+                    "mas sem contexto de vaga/recrutamento."
                 ),
                 matched_positive=matched_tuple,
                 score=score,

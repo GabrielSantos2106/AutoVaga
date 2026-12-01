@@ -17,8 +17,16 @@ from email.utils import formataddr
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from google.auth.exceptions import TransportError
-from googleapiclient.errors import HttpError
+try:
+    from google.auth.exceptions import TransportError
+    from googleapiclient.errors import HttpError
+except ImportError:  # Permite rodar em modo IMAP/SMTP sem pacotes Google Cloud instalados
+    class TransportError(Exception):  # type: ignore[no-redef]
+        """Fallback quando google-auth não está instalado."""
+
+    class HttpError(Exception):  # type: ignore[no-redef]
+        """Fallback quando google-api-python-client não está instalado."""
+        resp = None
 
 from src.reader import EmailMessageData
 

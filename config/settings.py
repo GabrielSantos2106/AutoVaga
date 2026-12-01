@@ -82,7 +82,11 @@ def _parse_positive_int(raw_value: str | None, default: int) -> int:
 class AppSettings:
     """Objeto imutável contendo todas as configurações operacionais do bot."""
 
-    # OAuth 2.0 & Gmail API
+    # Autenticação Senha de App (IMAP/SMTP) — se preenchida, dispensa OAuth 2.0
+    gmail_email: str
+    gmail_app_password: str
+
+    # OAuth 2.0 & Gmail API (alternativa quando GMAIL_APP_PASSWORD estiver vazia)
     credentials_path: Path
     token_path: Path
     gmail_scopes: tuple[str, ...]
@@ -113,6 +117,11 @@ class AppSettings:
     log_level: str
     log_file_path: Path
 
+    @property
+    def use_app_password(self) -> bool:
+        """Retorna `True` quando o modo IMAP/SMTP via Senha de App está ativo."""
+        return bool(self.gmail_app_password)
+
     @classmethod
     def from_env(cls, env_file: str | Path | None = None) -> AppSettings:
         """Carrega o arquivo `.env` e constrói uma instância validada de `AppSettings`."""
@@ -127,7 +136,15 @@ class AppSettings:
         if not subject_prefix.endswith(" "):
             subject_prefix = f"{subject_prefix} "
 
+        gmail_email = (
+            os.getenv("GMAIL_EMAIL", "").strip().lower()
+            or os.getenv("OWN_EMAIL", "").strip().lower()
+        )
+        raw_app_pwd = os.getenv("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+
         return cls(
+            gmail_email=gmail_email,
+            gmail_app_password=raw_app_pwd,
             credentials_path=_resolve_project_path(
                 os.getenv("GOOGLE_CREDENTIALS_PATH", ""),
                 "credentials/credentials.json",
@@ -152,7 +169,7 @@ class AppSettings:
                 os.getenv("KEYWORDS_NEGATIVE"),
                 DEFAULT_NEGATIVE_KEYWORDS,
             ),
-            own_email=os.getenv("OWN_EMAIL", "").strip().lower(),
+            own_email=os.getenv("OWN_EMAIL", "").strip().lower() or gmail_email,
             keywords_no_reply=(
                 _parse_csv(os.getenv("KEYWORDS_NO_REPLY"), ())
                 or None  # None -> usa a lista padrão do filter.py
