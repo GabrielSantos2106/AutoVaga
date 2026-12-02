@@ -65,6 +65,12 @@ DEFAULT_NO_REPLY_KEYWORDS: tuple[str, ...] = (
     "inscricao confirmada",
     "inscricao realizada",
     "candidatura enviada",
+    "candidatura efetuada",
+    "candidatura concluida",
+    "candidatura realizada",
+    "sua opiniao e importante",
+    "pesquisa de satisfacao",
+    "avalie sua experiencia",
     "unfortunately",
     "not moving forward",
     "other candidates",
@@ -100,6 +106,7 @@ DEFAULT_RECRUITING_PLATFORM_DOMAINS: tuple[str, ...] = (
     "infojobs.com.br",
     "vagas.com.br",
     "vagas.com",
+    "solides.com",
     "solides.com.br",
     "solides.jobs",
     "kenoby.com",
@@ -188,7 +195,8 @@ _JOB_CONTEXT_RE = re.compile(
 
 # Padrões fixos de segurança para bloquear caixas sem resposta e daemons de bounce
 _SYSTEM_SENDER_RE = re.compile(
-    r"(?:^|[._+-])(?:no-?reply|donotreply|do-not-reply|mailer-daemon|postmaster|bounce|autoreply)(?:$|[._+-@])",
+    r"(?:^|[._+-])(?:no-?reply|donotreply|do-not-reply|nao-?responda|mailer-daemon|"
+    r"postmaster|bounce|autoreply|system|sistema|notifica(?:cao|coes|tions?)|alerts?)(?:$|[._+-@])",
     flags=re.IGNORECASE,
 )
 
