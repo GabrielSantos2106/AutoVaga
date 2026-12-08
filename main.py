@@ -135,9 +135,16 @@ class CurriculumBotOrchestrator:
             self.authenticator.get_credentials(interactive=interactive_auth)
             logger.info("Ambiente inicializado em modo OAuth 2.0 (dry_run=%s).", self.dry_run)
 
-    def run_cycle(self) -> None:
+    def run_cycle(self) -> dict[str, int]:
         """Executa um ciclo completo do pipeline (Polling -> Histórico -> Filtro -> Envio)."""
         logger.info("Iniciando ciclo de verificação na caixa de entrada...")
+        empty_summary = {
+            "enviados": 0,
+            "sinalizados": 0,
+            "ignorados": 0,
+            "historico": 0,
+            "erros": 0,
+        }
 
         imap_reader: ImapGmailReader | None = None
         if self.settings.use_app_password:
@@ -165,10 +172,10 @@ class CurriculumBotOrchestrator:
                     "Sem conexão para renovar token OAuth neste ciclo (%s). Nova tentativa no próximo agendamento.",
                     exc,
                 )
-                return
+                return {**empty_summary, "erros": 1}
             except (TokenRefreshError, AuthError) as exc:
                 logger.error("Erro crítico de autenticação OAuth: %s", exc)
-                return
+                return {**empty_summary, "erros": 1}
 
             account_email = self.settings.own_email or fetch_authenticated_email(service)
             reader = GmailReader(
@@ -197,7 +204,7 @@ class CurriculumBotOrchestrator:
         )
 
         try:
-            self._process_inbox_cycle(reader, proposal_filter, sender)
+            return self._process_inbox_cycle(reader, proposal_filter, sender)
         finally:
             if imap_reader is not None:
                 imap_reader.close()
@@ -207,8 +214,15 @@ class CurriculumBotOrchestrator:
         reader: GmailReader | ImapGmailReader,
         proposal_filter: ProposalFilter,
         sender: GmailSender | SmtpGmailSender,
-    ) -> None:
+    ) -> dict[str, int]:
         """Executa polling, filtro, sinalização e resposta com recursos já abertos."""
+        empty_summary = {
+            "enviados": 0,
+            "sinalizados": 0,
+            "ignorados": 0,
+            "historico": 0,
+            "erros": 0,
+        }
 
         # 1. Polling das mensagens não lidas
         try:
@@ -218,14 +232,14 @@ class CurriculumBotOrchestrator:
                 "Oscilação de rede ao listar mensagens (%s). Ciclo adiado.",
                 exc,
             )
-            return
+            return {**empty_summary, "erros": 1}
         except ReaderError as exc:
             logger.error("Falha ao listar mensagens no Gmail: %s", exc)
-            return
+            return {**empty_summary, "erros": 1}
 
         if not summaries:
             logger.info("Nenhuma mensagem não lida encontrada neste ciclo.")
-            return
+            return empty_summary
 
         sent_count = 0
         flagged_count = 0
@@ -373,6 +387,13 @@ class CurriculumBotOrchestrator:
             skipped_history_count,
             error_count,
         )
+        return {
+            "enviados": sent_count,
+            "sinalizados": flagged_count,
+            "ignorados": ignored_count,
+            "historico": skipped_history_count,
+            "erros": error_count,
+        }
 
 
 def parse_args() -> argparse.Namespace:

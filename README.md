@@ -1,5 +1,7 @@
 # AutoVaga — Automação Inteligente de Triagem, Envio de Currículos & Servidor MCP
 
+> **Live Demo Interativa (Vercel):** https://autovaga.vercel.app *(sandbox com dados simulados para testar o painel web sem expor credenciais)*
+
 Plataforma autônoma em **Python 3.11+** para monitorar propostas e alertas de vagas via Gmail (**IMAP/SMTP com Senha de App** ou **OAuth 2.0 Gmail API**), aplicar triagem heurística anti-spam, sinalizar vagas de plataformas (LinkedIn, Indeed, Glassdoor, Gupy...), garantir **idempotência estrita** com **SQLite (WAL)** e integrar diretamente com agentes de IA via **Model Context Protocol (MCP)**.
 
 ---
@@ -22,9 +24,11 @@ AutoVaga/
 │   ├── job_extractor.py    # Extração e limpeza de URLs diretas de vagas a partir de alertas HTML
 │   ├── mcp_server.py       # Servidor MCP JSON-RPC 2.0 (Stdio) para controle por agentes de IA
 │   ├── reader.py           # Leitura via Gmail API v1, parsing MIME/RFC 2822 e limpeza HTML
-│   └── sender.py           # Composição MIME com validação binária de PDF (%PDF-) e threading
+│   ├── sender.py           # Composição MIME com validação binária de PDF (%PDF-) e threading
+│   └── web/                # Interface Web Local (FastAPI + HTML/Tailwind/JS + proteção anti-CSRF)
 ├── .env.example            # Template documentado de variáveis de ambiente
-├── main.py                 # Orquestrador principal com agendador e desligamento gracioso
+├── app.py                  # Ponto de entrada do Painel Web Local (FastAPI + agendador integrado)
+├── main.py                 # Orquestrador CLI com agendador e desligamento gracioso
 └── requirements.txt        # Dependências do projeto
 ```
 
@@ -67,13 +71,20 @@ pip install -r requirements.txt
 ### 3. Executar
 
 ```bash
+# Modo App / Interface Gráfica Web Local (Recomendado):
+python app.py
+# Acesse http://127.0.0.1:8000 (configure e-mail, Senha de App no cofre e upload do PDF direto pela tela)
+# Para acessar do celular via Tailscale/rede local:
+python app.py --host 0.0.0.0 --port 8000
+
+# --- Ou via linha de comando (CLI) ---
 # Validar credenciais:
 python main.py --auth-only
 
 # Simular ciclo sem enviar e-mails:
 python main.py --dry-run --once
 
-# Iniciar monitoramento contínuo agendado:
+# Iniciar monitoramento contínuo agendado via terminal:
 python main.py
 ```
 

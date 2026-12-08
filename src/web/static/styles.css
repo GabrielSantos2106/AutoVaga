@@ -1,0 +1,493 @@
+/* ==========================================================================
+   AutoVaga — Tactical Obsidian Glass & Dot Matrix Fade Design System (v2.1)
+   ========================================================================== */
+
+:root {
+  --bg-obsidian: #06070a;
+  --bg-elevated: #0b0e14;
+  --glass-surface: rgba(13, 16, 23, 0.66);
+  --glass-surface-strong: rgba(17, 21, 30, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.075);
+  --glass-border-hover: rgba(45, 212, 191, 0.28);
+  --glass-highlight: rgba(255, 255, 255, 0.09);
+
+  --text-primary: #f4f6f9;
+  --text-secondary: #a1abbc;
+  --text-muted: #667085;
+
+  --accent-teal: #2dd4bf;
+  --accent-teal-dim: rgba(45, 212, 191, 0.14);
+  --accent-emerald: #10b981;
+  --signal-amber: #f59e0b;
+  --signal-rose: #f43f5e;
+  --signal-indigo: #818cf8;
+
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   Backdrop Layers: Top-Anchored Dot Matrix + Real Obsidian Vignette Fade
+   -------------------------------------------------------------------------- */
+.av-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 700px;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.av-ambient-glow {
+  position: absolute;
+  top: -170px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1050px, 120vw);
+  height: 480px;
+  background:
+    radial-gradient(ellipse 52% 58% at 50% 24%, rgba(45, 212, 191, 0.14) 0%, rgba(16, 185, 129, 0.05) 45%, transparent 74%),
+    radial-gradient(ellipse 36% 44% at 28% 16%, rgba(56, 189, 248, 0.06) 0%, transparent 68%);
+  filter: blur(26px);
+}
+
+.av-dot-matrix {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(226, 232, 240, 0.32) 1.15px, transparent 1.15px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 8%, #000 10%, rgba(0, 0, 0, 0.45) 48%, transparent 82%);
+  mask-image: radial-gradient(ellipse 50% 62% at 50% 8%, #000 10%, rgba(0, 0, 0, 0.45) 48%, transparent 82%);
+}
+
+.av-dot-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 62% at 50% 8%, transparent 10%, rgba(6, 7, 10, 0.7) 54%, var(--bg-obsidian) 86%),
+    linear-gradient(180deg, transparent 0%, rgba(6, 7, 10, 0.65) 54%, var(--bg-obsidian) 96%);
+}
+
+.av-dot-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background-image: radial-gradient(rgba(45, 212, 191, 0.34) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(260px circle at var(--spot-x, -500px) var(--spot-y, -500px), #000 0%, rgba(0, 0, 0, 0.32) 45%, transparent 78%);
+  mask-image: radial-gradient(260px circle at var(--spot-x, -500px) var(--spot-y, -500px), #000 0%, rgba(0, 0, 0, 0.32) 45%, transparent 78%);
+}
+
+body.has-pointer .av-dot-spotlight {
+  opacity: 1;
+}
+
+.av-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.av-demo-bar {
+  background: linear-gradient(90deg, rgba(45, 212, 191, 0.1), rgba(16, 185, 129, 0.06), rgba(45, 212, 191, 0.1));
+  border-bottom: 1px solid rgba(45, 212, 191, 0.24);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* --------------------------------------------------------------------------
+   Header & Navigation Dock
+   -------------------------------------------------------------------------- */
+.av-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(6, 7, 10, 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.av-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(155deg, rgba(45, 212, 191, 0.18), rgba(16, 185, 129, 0.04));
+  border: 1px solid rgba(45, 212, 191, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 24px -8px rgba(45, 212, 191, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-teal);
+}
+
+.av-nav-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--glass-border);
+}
+
+.av-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.88rem;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.av-tab-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.av-tab-btn.active {
+  color: #f0fdfa;
+  background: rgba(45, 212, 191, 0.12);
+  border-color: rgba(45, 212, 191, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   Frosted Obsidian Glass Cards & Bento Telemetry
+   -------------------------------------------------------------------------- */
+.av-card {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 20px 44px -26px rgba(0, 0, 0, 0.85);
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.av-card-interactive:hover {
+  border-color: var(--glass-border-hover);
+  background: rgba(16, 20, 29, 0.78);
+}
+
+.av-kpi-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 92% 12%, rgba(45, 212, 191, 0.15), transparent 52%),
+    var(--glass-surface-strong);
+  border: 1px solid rgba(45, 212, 191, 0.2);
+}
+
+.av-kpi-tile {
+  position: relative;
+  overflow: hidden;
+}
+
+.av-kpi-tile::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  opacity: 0.65;
+}
+
+.av-kpi-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.av-kpi-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* --------------------------------------------------------------------------
+   Badges & Telemetry Pills
+   -------------------------------------------------------------------------- */
+.av-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.56rem;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
+}
+
+.badge-sinalizado,
+.badge-pendente {
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.badge-enviado,
+.badge-aplicado {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.badge-descartado,
+.badge-ignorado {
+  background: rgba(148, 163, 184, 0.09);
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+.badge-erro {
+  background: rgba(244, 63, 94, 0.13);
+  color: #fb7185;
+  border-color: rgba(244, 63, 94, 0.3);
+}
+
+.badge-platform {
+  background: rgba(45, 212, 191, 0.1);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.26);
+}
+
+/* --------------------------------------------------------------------------
+   Inputs & Tactile Glass Controls
+   -------------------------------------------------------------------------- */
+.av-input {
+  width: 100%;
+  background: rgba(6, 8, 12, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: var(--text-primary);
+  padding: 0.58rem 0.85rem;
+  font-size: 0.86rem;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.av-input::placeholder {
+  color: var(--text-muted);
+}
+
+.av-input:focus {
+  border-color: rgba(45, 212, 191, 0.55);
+  background: rgba(8, 11, 16, 0.94);
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.12);
+}
+
+.av-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.92rem;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.av-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.av-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.av-btn-primary {
+  background: rgba(45, 212, 191, 0.16);
+  color: #ccfbf1;
+  border-color: rgba(45, 212, 191, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.av-btn-primary:hover:not(:disabled) {
+  background: rgba(45, 212, 191, 0.25);
+  border-color: rgba(45, 212, 191, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 6px 20px -8px rgba(45, 212, 191, 0.5);
+}
+
+.av-btn-secondary {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.av-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.av-btn-success {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+.av-btn-success:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(16, 185, 129, 0.55);
+}
+
+.av-btn-danger {
+  background: rgba(244, 63, 94, 0.13);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.32);
+}
+
+.av-btn-danger:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.23);
+  border-color: rgba(244, 63, 94, 0.55);
+}
+
+/* --------------------------------------------------------------------------
+   Terminal Log Box & Dropzone
+   -------------------------------------------------------------------------- */
+.av-log-box {
+  background: rgba(4, 5, 8, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.58;
+  overflow-y: auto;
+  max-height: 460px;
+}
+
+.av-dropzone {
+  border: 1.5px dashed rgba(45, 212, 191, 0.36);
+  border-radius: 14px;
+  background: rgba(45, 212, 191, 0.035);
+  transition: all 0.18s ease;
+}
+
+.av-dropzone:hover,
+.av-dropzone.dragover {
+  border-color: var(--accent-teal);
+  background: rgba(45, 212, 191, 0.09);
+}
+
+/* --------------------------------------------------------------------------
+   Pulse Status & Subtle Entrance
+   -------------------------------------------------------------------------- */
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  display: inline-block;
+}
+
+.pulse-dot.running {
+  background: #10b981;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+  animation: pulseRing 2s infinite;
+}
+
+.pulse-dot.paused {
+  background: #f59e0b;
+}
+
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+  70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.av-reveal {
+  animation: panelReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 7, 10, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(45, 212, 191, 0.35);
+}
+
+.hidden {
+  display: none !important;
+}

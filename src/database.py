@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Iterator, Optional
+from typing import Any, Iterator, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,24 @@ CREATE TABLE IF NOT EXISTS envios (
 );
 """
 
+DDL_VAGAS_EXTRAIDAS = """
+CREATE TABLE IF NOT EXISTS vagas_extraidas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id TEXT NOT NULL,
+    titulo TEXT NOT NULL,
+    url TEXT NOT NULL,
+    plataforma TEXT NOT NULL,
+    vaga_direta INTEGER NOT NULL DEFAULT 1,
+    remetente TEXT,
+    assunto_email TEXT,
+    status_vaga TEXT NOT NULL DEFAULT 'PENDENTE', -- 'PENDENTE', 'APLICADO', 'DESCARTADO'
+    extraido_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(message_id, url)
+);
+CREATE INDEX IF NOT EXISTS idx_vagas_extraidas_status ON vagas_extraidas(status_vaga);
+CREATE INDEX IF NOT EXISTS idx_vagas_extraidas_msg ON vagas_extraidas(message_id);
+"""
+
 
 class EnvioStatus(str, Enum):
     """Status válidos para o processamento de uma mensagem."""
@@ -42,6 +60,14 @@ class EnvioStatus(str, Enum):
     APLICADO = "APLICADO"        # Candidatura já realizada (manual ou assistida)
     DESCARTADO = "DESCARTADO"    # Vaga analisada e descartada por incompatibilidade
     ERRO = "ERRO"
+
+
+class VagaExtraidaStatus(str, Enum):
+    """Status válidos para links individuais de vagas extraídos de alertas."""
+
+    PENDENTE = "PENDENTE"
+    APLICADO = "APLICADO"
+    DESCARTADO = "DESCARTADO"
 
 
 @dataclass(frozen=True)
@@ -55,6 +81,22 @@ class EnvioRecord:
     assunto: Optional[str]
     status: str
     enviado_em: str
+
+
+@dataclass(frozen=True)
+class VagaExtraidaRecord:
+    """Representação imutável de um link de vaga extraído na tabela `vagas_extraidas`."""
+
+    id: int
+    message_id: str
+    titulo: str
+    url: str
+    plataforma: str
+    vaga_direta: bool
+    remetente: Optional[str]
+    assunto_email: Optional[str]
+    status_vaga: str
+    extraido_em: str
 
 
 class DatabaseError(Exception):
@@ -107,9 +149,10 @@ class DatabaseManager:
                 conn.close()
 
     def init_db(self) -> None:
-        """Inicializa o diretório e cria a tabela `envios` caso ainda não exista."""
+        """Inicializa o diretório e cria as tabelas `envios` e `vagas_extraidas`."""
         with self.get_connection() as conn:
             conn.executescript(DDL_ENVIOS)
+            conn.executescript(DDL_VAGAS_EXTRAIDAS)
         logger.debug("Schema SQLite verificado/inicializado em '%s'.", self.db_path)
 
     def is_message_processed(self, message_id: str) -> bool:
@@ -265,6 +308,161 @@ class DatabaseManager:
                 counts[str(row["status"])] = int(row["total"])
         counts["TOTAL"] = sum(v for k, v in counts.items() if k != "TOTAL")
         return counts
+
+    def save_extracted_jobs(
+        self,
+        message_id: str,
+        jobs: list[dict[str, Any]],
+        remetente: str = "",
+        assunto_email: str = "",
+    ) -> int:
+        """Salva links de vagas extraídos de um e-mail na tabela `vagas_extraidas` (idempotente)."""
+        clean_msg_id = message_id.strip()
+        if not clean_msg_id or not jobs:
+            return 0
+
+        insert_sql = """
+            INSERT OR IGNORE INTO vagas_extraidas
+                (message_id, titulo, url, plataforma, vaga_direta, remetente, assunto_email)
+            VALUES (?, ?, ?, ?, ?, ?, ?);
+        """
+        inserted = 0
+        with self.get_connection() as conn:
+            for item in jobs:
+                url = str(item.get("url", "")).strip()
+                if not url.startswith(("http://", "https://")):
+                    continue
+                titulo = str(item.get("title") or item.get("titulo") or "Abrir vaga").strip()[:220]
+                plataforma = str(item.get("platform") or item.get("plataforma") or "web").strip().lower()[:60]
+                is_direct = 1 if bool(item.get("is_direct_job", item.get("vaga_direta", True))) else 0
+                cur = conn.execute(
+                    insert_sql,
+                    (
+                        clean_msg_id,
+                        titulo,
+                        url,
+                        plataforma,
+                        is_direct,
+                        remetente.strip() or None,
+                        assunto_email.strip() or None,
+                    ),
+                )
+                if cur.rowcount > 0:
+                    inserted += 1
+        return inserted
+
+    def list_extracted_jobs(
+        self,
+        status_vaga: VagaExtraidaStatus | str | None = None,
+        plataforma: str | None = None,
+        search: str | None = None,
+        limit: int = 100,
+    ) -> list[VagaExtraidaRecord]:
+        """Lista vagas extraídas com filtros opcionais por status, plataforma e busca textual."""
+        safe_limit = max(1, min(500, int(limit)))
+        clauses: list[str] = []
+        params: list[object] = []
+
+        if status_vaga is not None and str(status_vaga).strip().upper() not in {"", "TODOS", "ALL"}:
+            clauses.append("status_vaga = ?")
+            params.append(self._validate_vaga_status(status_vaga))
+
+        if plataforma and plataforma.strip():
+            clauses.append("LOWER(plataforma) LIKE ?")
+            params.append(f"%{plataforma.strip().lower()}%")
+
+        if search and search.strip():
+            term = f"%{search.strip().lower()}%"
+            clauses.append(
+                "(LOWER(titulo) LIKE ? OR LOWER(plataforma) LIKE ? "
+                "OR LOWER(COALESCE(assunto_email, '')) LIKE ? OR LOWER(COALESCE(remetente, '')) LIKE ?)"
+            )
+            params.extend([term, term, term, term])
+
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        query = f"""
+            SELECT id, message_id, titulo, url, plataforma, vaga_direta,
+                   remetente, assunto_email, status_vaga, extraido_em
+            FROM vagas_extraidas
+            {where_sql}
+            ORDER BY vaga_direta DESC, id DESC
+            LIMIT ?;
+        """
+        params.append(safe_limit)
+
+        with self.get_connection() as conn:
+            rows = conn.execute(query, tuple(params)).fetchall()
+            return [self._row_to_vaga_record(row) for row in rows]
+
+    def update_extracted_job_status(
+        self,
+        job_id: int,
+        new_status: VagaExtraidaStatus | str,
+    ) -> bool:
+        """Atualiza o status de um card de vaga extraída (`PENDENTE`, `APLICADO`, `DESCARTADO`)."""
+        normalized = self._validate_vaga_status(new_status)
+        with self.get_connection() as conn:
+            cur = conn.execute(
+                "UPDATE vagas_extraidas SET status_vaga = ? WHERE id = ?;",
+                (normalized, int(job_id)),
+            )
+            return cur.rowcount > 0
+
+    def count_extracted_jobs_by_status(self) -> dict[str, int]:
+        """Retorna contagem de vagas extraídas agrupadas por `status_vaga`."""
+        counts: dict[str, int] = {item.value: 0 for item in VagaExtraidaStatus}
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                "SELECT status_vaga, COUNT(*) AS total FROM vagas_extraidas GROUP BY status_vaga;"
+            ).fetchall()
+            for row in rows:
+                counts[str(row["status_vaga"])] = int(row["total"])
+        counts["TOTAL"] = sum(v for k, v in counts.items() if k != "TOTAL")
+        return counts
+
+    def count_extracted_by_message_ids(self, message_ids: list[str]) -> dict[str, int]:
+        """Retorna mapa `{message_id: total_vagas_extraidas}` para uma lista de IDs."""
+        clean_ids = [mid.strip() for mid in message_ids if mid and mid.strip()]
+        if not clean_ids:
+            return {}
+        placeholders = ",".join("?" for _ in clean_ids)
+        query = (
+            f"SELECT message_id, COUNT(*) AS total FROM vagas_extraidas "
+            f"WHERE message_id IN ({placeholders}) GROUP BY message_id;"
+        )
+        with self.get_connection() as conn:
+            rows = conn.execute(query, tuple(clean_ids)).fetchall()
+            return {str(row["message_id"]): int(row["total"]) for row in rows}
+
+    @staticmethod
+    def _validate_vaga_status(status: VagaExtraidaStatus | str) -> str:
+        raw_value = (
+            status.value
+            if isinstance(status, VagaExtraidaStatus)
+            else str(status).strip().upper()
+        )
+        try:
+            return VagaExtraidaStatus(raw_value).value
+        except ValueError as exc:
+            allowed = ", ".join(item.value for item in VagaExtraidaStatus)
+            raise ValueError(
+                f"Status de vaga inválido '{status}'. Valores permitidos: {allowed}."
+            ) from exc
+
+    @staticmethod
+    def _row_to_vaga_record(row: sqlite3.Row) -> VagaExtraidaRecord:
+        return VagaExtraidaRecord(
+            id=int(row["id"]),
+            message_id=str(row["message_id"]),
+            titulo=str(row["titulo"]),
+            url=str(row["url"]),
+            plataforma=str(row["plataforma"]),
+            vaga_direta=bool(row["vaga_direta"]),
+            remetente=str(row["remetente"]) if row["remetente"] is not None else None,
+            assunto_email=str(row["assunto_email"]) if row["assunto_email"] is not None else None,
+            status_vaga=str(row["status_vaga"]),
+            extraido_em=str(row["extraido_em"]),
+        )
 
     @staticmethod
     def _validate_status(status: EnvioStatus | str) -> str:

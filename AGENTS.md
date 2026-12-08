@@ -4,7 +4,8 @@
 `AutoVaga` é um bot autônomo em Python 3.11+ para triagem de vagas via Gmail (IMAP/SMTP com Senha de App ou OAuth 2.0), persistência idempotente em SQLite (`WAL`) e integração com agentes via Servidor MCP (`src/mcp_server.py`).
 
 ## Comandos de Verificação (sempre rodar após editar código)
-- **Sintaxe:** `.venv\Scripts\python.exe -m py_compile main.py config\settings.py src\*.py` (Linux: `.venv/bin/python -m py_compile main.py config/settings.py src/*.py`)
+- **Sintaxe:** `.venv\Scripts\python.exe -m py_compile main.py app.py config\settings.py src\*.py src\web\*.py` (Linux: `.venv/bin/python -m py_compile main.py app.py config/settings.py src/*.py src/web/*.py`)
+- **Painel Web (GUI local):** `.venv\Scripts\python.exe app.py` (acesse `http://127.0.0.1:8000`; use `--host 0.0.0.0` para Tailscale/rede)
 - **Teste seguro sem envio (Dry-Run):** `.venv\Scripts\python.exe main.py --dry-run --once`
 - **Validar credenciais:** `.venv\Scripts\python.exe main.py --auth-only`
 - **Salvar/trocar senha no cofre do SO:** `.venv\Scripts\python.exe main.py --store-password`

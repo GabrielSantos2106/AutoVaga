@@ -12,10 +12,11 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv, set_key
 
 logger = logging.getLogger(__name__)
 KEYRING_SERVICE_NAME = "AutoVaga"
+BLOCKED_ENV_SECRET_KEYS: frozenset[str] = frozenset({"GMAIL_APP_PASSWORD"})
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
 
@@ -110,6 +111,40 @@ def store_password_in_keyring(email_address: str, app_password: str) -> None:
     keyring.set_password(KEYRING_SERVICE_NAME, clean_email, clean_pwd)
 
 
+def save_env_updates(
+    updates: dict[str, str],
+    env_file: str | Path | None = None,
+) -> Path:
+    """Atualiza chaves não-sensíveis no `.env` e sincroniza `os.environ` em tempo real.
+
+    Chaves de segredo (como `GMAIL_APP_PASSWORD`) são bloqueadas aqui por segurança
+    e devem ser gravadas exclusivamente via `store_password_in_keyring`.
+    """
+    dotenv_path = Path(env_file) if env_file else (PROJECT_ROOT / ".env")
+    dotenv_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if not dotenv_path.exists():
+        example_path = PROJECT_ROOT / ".env.example"
+        if example_path.exists():
+            dotenv_path.write_text(example_path.read_text(encoding="utf-8"), encoding="utf-8")
+        else:
+            dotenv_path.write_text("", encoding="utf-8")
+
+    for raw_key, raw_val in updates.items():
+        key = raw_key.strip().upper()
+        if not key or key in BLOCKED_ENV_SECRET_KEYS:
+            continue
+        val_str = str(raw_val)
+        if key == "REPLY_BODY_TEXT":
+            sanitized = val_str.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n").strip()
+        else:
+            sanitized = val_str.replace("\r", " ").replace("\n", " ").strip()
+        set_key(str(dotenv_path), key, sanitized, quote_mode="never")
+        os.environ[key] = sanitized
+
+    return dotenv_path
+
+
 @dataclass(frozen=True)
 class AppSettings:
     """Objeto imutável contendo todas as configurações operacionais do bot."""
@@ -155,10 +190,14 @@ class AppSettings:
         return bool(self.gmail_app_password)
 
     @classmethod
-    def from_env(cls, env_file: str | Path | None = None) -> AppSettings:
+    def from_env(
+        cls,
+        env_file: str | Path | None = None,
+        override: bool = False,
+    ) -> AppSettings:
         """Carrega o arquivo `.env` e constrói uma instância validada de `AppSettings`."""
         dotenv_path = Path(env_file) if env_file else (PROJECT_ROOT / ".env")
-        load_dotenv(dotenv_path=dotenv_path, override=False)
+        load_dotenv(dotenv_path=dotenv_path, override=override)
 
         raw_body = os.getenv("REPLY_BODY_TEXT", "").strip()
         formatted_body = raw_body.replace("\\n", "\n") if raw_body else DEFAULT_REPLY_BODY
