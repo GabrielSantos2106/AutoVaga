@@ -16,6 +16,7 @@ from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -101,12 +102,26 @@ class TestAuthPayload(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+_LOG_TAIL_MAX_BYTES = 65536  # Lê apenas os últimos 64 KB do arquivo de log (O(1))
+
+
 def _read_tail_logs(log_path: Path, lines: int = 80, level: str | None = None) -> list[str]:
-    """Lê com segurança as últimas linhas do arquivo de log sem aceitar caminhos externos."""
+    """Lê com segurança apenas os últimos bytes do log (O(1), sem carregar arquivos grandes)."""
     if not log_path.exists() or not log_path.is_file():
         return []
     try:
-        raw_lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        size = log_path.stat().st_size
+        with log_path.open("rb") as fh:
+            if size > _LOG_TAIL_MAX_BYTES:
+                fh.seek(size - _LOG_TAIL_MAX_BYTES)
+                chunk = fh.read()
+                # Descarta eventual primeira linha parcial após o seek
+                nl = chunk.find(b"\n")
+                if nl != -1:
+                    chunk = chunk[nl + 1 :]
+            else:
+                chunk = fh.read()
+        raw_lines = chunk.decode("utf-8", errors="replace").splitlines()
     except OSError:
         return []
 
@@ -152,6 +167,7 @@ def create_app(auto_start_bot: bool = True) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.controller = controller
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     # Middleware de Cabeçalhos de Segurança + Proteção Anti-CSRF
     @app.middleware("http")
@@ -309,15 +325,23 @@ def create_app(auto_start_bot: bool = True) -> FastAPI:
             for tid in target_ids:
                 try:
                     raw_bytes = reader.fetch_raw_by_gmail_id(tid)
-                    parsed = extract_jobs_from_rfc2822(tid, raw_bytes)
+                    parsed = extract_jobs_from_rfc2822(
+                        tid,
+                        raw_bytes,
+                        keywords_interest=settings.keywords_interest,
+                        only_relevant=True,
+                    )
                     parsed_dict = parsed.to_dict()
+                    direct_jobs = [j for j in parsed_dict["jobs"] if j.get("is_direct_job")]
                     saved_now = db.save_extracted_jobs(
                         message_id=tid,
-                        jobs=parsed_dict["jobs"],
+                        jobs=direct_jobs,
                         remetente=parsed.sender,
                         assunto_email=parsed.subject,
                     )
                     total_new_saved += saved_now
+                    parsed_dict["jobs"] = direct_jobs
+                    parsed_dict["jobs_count"] = len(direct_jobs)
                     parsed_dict["saved_new_count"] = saved_now
                     results.append(parsed_dict)
                 except Exception as exc:

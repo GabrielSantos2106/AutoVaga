@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,28 +11,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/static/styles.css?v=2.3" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.0" />
 </head>
-<body class="antialiased">
-  <!-- Background: Top-Anchored Ambient Glow + Dot Matrix with Real Fade -->
-  <div class="av-backdrop" aria-hidden="true">
-    <div class="av-ambient-glow"></div>
-    <div class="av-dot-matrix"></div>
-    <div class="av-dot-vignette"></div>
-  </div>
-  <div class="av-dot-spotlight" aria-hidden="true"></div>
-
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
+<body>
+  <!-- Toast Stack -->
+  <div id="toast-container" class="av-toast-stack"></div>
 
   <div class="av-shell">
     <!-- Live Demo Showcase Bar (visível apenas na Vercel ou com ?demo=1) -->
     <div id="demo-showcase-bar" class="hidden av-demo-bar">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
+      <div class="av-container av-demo-bar-inner av-row-between">
+        <div class="av-row">
           <span class="av-badge badge-platform">LIVE DEMO · SANDBOX</span>
-          <span class="text-zinc-300">
+          <span class="av-muted">
             Demonstração interativa com dados simulados — clique em <strong>Rodar Ciclo</strong>, <strong>Extrair Vagas</strong> ou navegue pelas abas.
           </span>
         </div>
@@ -40,61 +31,50 @@
           href="https://github.com/GabrielSantos2106/AutoVaga"
           target="_blank"
           rel="noopener noreferrer"
-          class="font-mono-num text-teal-300 hover:text-teal-200 underline underline-offset-4 whitespace-nowrap"
+          class="av-link"
         >
           GitHub · Rodar Localmente ↗
         </a>
       </div>
     </div>
 
-    <!-- Top Header & Engine Controls -->
+    <!-- Sticky Header & Engine Controls -->
     <header class="av-header">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3.5">
-          <div class="av-brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9" stroke-opacity="0.35" />
-              <circle cx="12" cy="12" r="4.5" stroke-opacity="0.7" />
-              <path d="M12 12L18.2 5.8" />
-              <circle cx="12" cy="12" r="1.4" fill="currentColor" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2.5">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-zinc-100">AutoVaga</h1>
-              <span id="engine-status-pill" class="av-badge badge-pendente">
-                <span id="engine-dot" class="pulse-dot paused"></span>
-                <span id="engine-status-text">Carregando...</span>
-              </span>
-            </div>
-            <p id="header-account-info" class="text-[11px] font-mono-num text-zinc-400 mt-0.5">Conectando ao console local...</p>
-          </div>
+      <div class="av-container av-topbar av-row-between">
+        <div class="av-brand">
+          <h1 class="av-brand-title">AutoVaga</h1>
+          <span class="av-brand-sep" aria-hidden="true">/</span>
+          <span id="engine-status-pill" class="av-status-inline paused">
+            <span id="engine-dot" class="av-status-dot"></span>
+            <span id="engine-status-text">Carregando...</span>
+          </span>
+          <span id="header-account-info" class="av-account-sub font-mono-num"></span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="av-row">
           <button id="btn-run-now" class="av-btn av-btn-primary" title="Verificar caixa de entrada imediatamente">
-            <span>Rodar Ciclo Agora</span>
+            Rodar Ciclo
           </button>
           <button id="btn-extract-batch" class="av-btn av-btn-secondary" title="Extrair links diretos dos alertas sinalizados">
-            <span>Extrair Vagas</span>
+            Extrair Vagas
           </button>
           <button id="btn-toggle-bot" class="av-btn av-btn-success">
-            <span>Iniciar Bot</span>
+            Iniciar Bot
           </button>
         </div>
       </div>
 
       <!-- Command Dock Tabs -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 overflow-x-auto">
+      <div class="av-container av-nav-wrap">
         <nav class="av-nav-dock" aria-label="Abas principais">
           <button class="av-tab-btn active" data-tab="overview">Visão Geral</button>
           <button class="av-tab-btn" data-tab="jobs">
             Vagas Extraídas
-            <span id="tab-badge-jobs" class="av-badge badge-pendente text-[10px] px-1.5 py-0">0</span>
+            <span id="tab-badge-jobs" class="av-badge av-badge-mini badge-pendente">0</span>
           </button>
           <button class="av-tab-btn" data-tab="emails">
             Histórico de E-mails
-            <span id="tab-badge-emails" class="av-badge badge-platform text-[10px] px-1.5 py-0">0</span>
+            <span id="tab-badge-emails" class="av-badge av-badge-mini badge-platform">0</span>
           </button>
           <button class="av-tab-btn" data-tab="apply">Candidatura Direta</button>
           <button class="av-tab-btn" data-tab="logs">Logs ao Vivo</button>
@@ -103,143 +83,135 @@
       </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+    <main class="av-container av-main">
       <!-- Smart Onboarding Banner -->
-      <section id="onboarding-banner" class="hidden av-card border-amber-500/35 bg-amber-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section id="onboarding-banner" class="hidden av-card av-card-pad-sm av-onboarding av-row-between">
         <div>
-          <h2 class="text-sm font-semibold text-amber-300">Configuração inicial pendente neste computador</h2>
-          <p id="onboarding-missing-text" class="text-xs sm:text-sm text-amber-100/80 mt-1">
+          <h2 class="av-onboarding-title">Configuração inicial pendente neste computador</h2>
+          <p id="onboarding-missing-text" class="av-onboarding-desc">
             Complete as credenciais e o envio do currículo PDF para ativar o envio automático.
           </p>
         </div>
-        <button id="btn-go-onboarding" class="av-btn av-btn-primary shrink-0">Configurar Agora</button>
+        <button id="btn-go-onboarding" class="av-btn av-btn-primary">Configurar Agora</button>
       </section>
 
-      <!-- TAB 1: VISÃO GERAL (Bento Telemetry Grid) -->
-      <section id="tab-overview" class="space-y-6 av-reveal">
-        <div class="grid grid-cols-2 lg:grid-cols-12 gap-3.5">
-          <!-- Featured Hero Metric (4 cols) -->
-          <div class="av-card av-kpi-hero p-5 col-span-2 lg:col-span-4 flex flex-col justify-between gap-4">
-            <div class="flex items-start justify-between gap-2">
+      <!-- TAB 1: VISÃO GERAL -->
+      <section id="tab-overview" class="av-section">
+        <div class="av-bento-kpis">
+          <div class="av-card av-card-pad av-kpi-hero">
+            <div class="av-row-between" style="align-items: flex-start;">
               <div>
                 <p class="av-kpi-label">E-mails Processados</p>
-                <p id="kpi-total" class="av-kpi-value text-4xl mt-2 text-zinc-50">0</p>
+                <p id="kpi-total" class="av-kpi-value av-kpi-xl">0</p>
               </div>
               <span class="av-badge badge-platform">SQLITE · WAL</span>
             </div>
-            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+            <div class="av-kpi-hero-sub">
               <div>
                 <p class="av-kpi-label">Currículos Enviados</p>
-                <p id="kpi-enviado" class="av-kpi-value text-xl mt-1 text-emerald-400">0</p>
+                <p id="kpi-enviado" class="av-kpi-value av-kpi-md text-emerald">0</p>
               </div>
               <div>
                 <p class="av-kpi-label">Aplicações Feitas</p>
-                <p id="kpi-aplicado" class="av-kpi-value text-xl mt-1 text-teal-300">0</p>
+                <p id="kpi-aplicado" class="av-kpi-value av-kpi-md text-teal">0</p>
               </div>
             </div>
           </div>
 
-          <!-- Secondary Telemetry Tiles (8 cols -> 4 cards) -->
-          <div class="col-span-2 lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div class="av-card av-card-interactive av-kpi-tile p-4 flex flex-col justify-between">
+          <div class="av-kpi-grid">
+            <div class="av-card av-card-pad-sm av-card-interactive av-kpi-tile">
               <p class="av-kpi-label">Alertas Sinalizados</p>
               <div>
-                <p id="kpi-sinalizado" class="av-kpi-value text-3xl mt-3 text-amber-400">0</p>
-                <p class="text-[11px] text-zinc-500 mt-1.5">Aguardando triagem</p>
+                <p id="kpi-sinalizado" class="av-kpi-value av-kpi-lg text-amber">0</p>
+                <p class="av-kpi-hint">Aguardando triagem</p>
               </div>
             </div>
-            <div class="av-card av-card-interactive av-kpi-tile p-4 flex flex-col justify-between">
+            <div class="av-card av-card-pad-sm av-card-interactive av-kpi-tile">
               <p class="av-kpi-label">Vagas Pendentes</p>
               <div>
-                <p id="kpi-jobs-pending" class="av-kpi-value text-3xl mt-3 text-teal-300">0</p>
-                <p class="text-[11px] text-zinc-500 mt-1.5">Links prontos na fila</p>
+                <p id="kpi-jobs-pending" class="av-kpi-value av-kpi-lg text-teal">0</p>
+                <p class="av-kpi-hint">Links prontos na fila</p>
               </div>
             </div>
-            <div class="av-card av-card-interactive av-kpi-tile p-4 flex flex-col justify-between">
+            <div class="av-card av-card-pad-sm av-card-interactive av-kpi-tile">
               <p class="av-kpi-label">Erros de Ciclo</p>
               <div>
-                <p id="kpi-erro" class="av-kpi-value text-3xl mt-3 text-rose-400">0</p>
-                <p class="text-[11px] text-zinc-500 mt-1.5">Falhas registradas</p>
+                <p id="kpi-erro" class="av-kpi-value av-kpi-lg text-rose">0</p>
+                <p class="av-kpi-hint">Falhas registradas</p>
               </div>
             </div>
-            <div class="av-card av-card-interactive av-kpi-tile p-4 flex flex-col justify-between">
+            <div class="av-card av-card-pad-sm av-card-interactive av-kpi-tile">
               <p class="av-kpi-label">Simulação Segura</p>
-              <div class="space-y-2 mt-2">
-                <p class="text-[11px] text-zinc-400 leading-relaxed">Teste filtros sem disparar e-mail nem gravar no banco.</p>
-                <button id="btn-run-dry" class="av-btn av-btn-secondary w-full text-xs py-1.5">Dry-Run</button>
+              <div style="display: flex; flex-direction: column; gap: 0.55rem;">
+                <p class="av-kpi-hint" style="margin-top: 0;">Teste filtros sem disparar e-mail nem gravar no banco.</p>
+                <button id="btn-run-dry" class="av-btn av-btn-secondary av-btn-sm av-btn-full">Dry-Run</button>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <!-- Engine Telemetry Details -->
-          <div class="av-card p-5 lg:col-span-4 space-y-3.5">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-zinc-100">Telemetria do Motor</h2>
-              <span class="text-[10px] font-mono-num uppercase tracking-wider text-zinc-500">LOCAL</span>
+        <div class="av-bento-split">
+          <div class="av-card av-card-pad av-col-4">
+            <div class="av-row-between">
+              <h2 class="av-card-title">Telemetria do Motor</h2>
+              <span class="av-kpi-label">LOCAL</span>
             </div>
-            <dl class="space-y-2.5 text-xs">
-              <div class="flex justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-                <dt class="text-zinc-400">Intervalo automático</dt>
-                <dd id="info-interval" class="font-mono-num text-zinc-100">—</dd>
+            <dl class="av-dl">
+              <div class="av-dl-row">
+                <dt>Intervalo automático</dt>
+                <dd id="info-interval" class="font-mono-num">—</dd>
               </div>
-              <div class="flex justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-                <dt class="text-zinc-400">Última verificação</dt>
-                <dd id="info-last-cycle" class="font-mono-num text-zinc-100">—</dd>
+              <div class="av-dl-row">
+                <dt>Última verificação</dt>
+                <dd id="info-last-cycle" class="font-mono-num">—</dd>
               </div>
-              <div class="flex justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-                <dt class="text-zinc-400">Próxima verificação</dt>
-                <dd id="info-next-cycle" class="font-mono-num text-zinc-100">—</dd>
+              <div class="av-dl-row">
+                <dt>Próxima verificação</dt>
+                <dd id="info-next-cycle" class="font-mono-num">—</dd>
               </div>
-              <div class="flex justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-                <dt class="text-zinc-400">Currículo PDF</dt>
-                <dd id="info-resume" class="font-mono-num text-zinc-200 text-right">—</dd>
+              <div class="av-dl-row">
+                <dt>Currículo PDF</dt>
+                <dd id="info-resume" class="font-mono-num">—</dd>
               </div>
-              <div class="flex justify-between gap-2">
-                <dt class="text-zinc-400">Label no Gmail</dt>
-                <dd id="info-label" class="font-mono-num text-teal-300">—</dd>
+              <div class="av-dl-row">
+                <dt>Label no Gmail</dt>
+                <dd id="info-label" class="font-mono-num text-teal">—</dd>
               </div>
             </dl>
           </div>
 
-          <!-- Recent Activity -->
-          <div class="av-card p-5 lg:col-span-8 space-y-3.5">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-zinc-100">Atividade Recente (Relevantes)</h2>
-              <button data-goto-tab="emails" class="text-xs font-mono-num text-teal-300 hover:underline">Ver histórico →</button>
+          <div class="av-card av-card-pad av-col-8">
+            <div class="av-row-between">
+              <h2 class="av-card-title">Atividade Recente (Relevantes)</h2>
+              <button data-goto-tab="emails" class="av-link">Ver histórico →</button>
             </div>
-            <div id="overview-recent-list" class="space-y-2 text-sm text-zinc-300">
-              <p class="text-xs text-zinc-500">Carregando registros...</p>
+            <div id="overview-recent-list" class="av-stack-sm">
+              <p class="av-dim" style="font-size: 0.78rem;">Carregando registros...</p>
             </div>
           </div>
         </div>
 
-        <!-- Log Preview -->
-        <div class="av-card p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-teal-400/80"></span>
-              <h2 class="text-sm font-semibold text-zinc-100">Stream de Eventos do Motor</h2>
-            </div>
-            <button data-goto-tab="logs" class="text-xs font-mono-num text-teal-300 hover:underline">Abrir terminal →</button>
+        <div class="av-card av-card-pad">
+          <div class="av-row-between">
+            <h2 class="av-card-title">Logs Recentes</h2>
+            <button data-goto-tab="logs" class="av-link">Abrir terminal →</button>
           </div>
-          <pre id="overview-logs-preview" class="av-log-box p-3.5 text-zinc-300 max-h-48 whitespace-pre-wrap">Carregando logs...</pre>
+          <pre id="overview-logs-preview" class="av-log-box av-log-preview">Carregando logs...</pre>
         </div>
       </section>
 
       <!-- TAB 2: VAGAS EXTRAÍDAS -->
-      <section id="tab-jobs" class="hidden space-y-4 av-reveal">
-        <div class="av-card p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-            <input id="jobs-search" type="search" class="av-input max-w-xs" placeholder="Buscar por cargo, empresa ou assunto..." />
-            <select id="jobs-status-filter" class="av-input max-w-[165px]">
+      <section id="tab-jobs" class="hidden av-section">
+        <div class="av-card av-card-pad-sm av-toolbar">
+          <div class="av-toolbar-filters">
+            <input id="jobs-search" type="search" class="av-input av-input-search" placeholder="Buscar por cargo, empresa ou assunto..." />
+            <select id="jobs-status-filter" class="av-input av-input-select">
               <option value="PENDENTE">Pendentes</option>
               <option value="APLICADO">Aplicadas</option>
               <option value="DESCARTADO">Descartadas</option>
               <option value="TODOS">Todas</option>
             </select>
-            <select id="jobs-platform-filter" class="av-input max-w-[165px]">
+            <select id="jobs-platform-filter" class="av-input av-input-select">
               <option value="">Todas plataformas</option>
               <option value="linkedin">LinkedIn</option>
               <option value="indeed">Indeed</option>
@@ -252,17 +224,17 @@
           <button id="btn-jobs-extract-now" class="av-btn av-btn-primary">Extrair Novos Links via IMAP</button>
         </div>
 
-        <div id="jobs-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <div class="av-card p-6 text-sm text-zinc-400 md:col-span-2">Carregando vagas extraídas...</div>
+        <div id="jobs-list" class="av-jobs-grid">
+          <div class="av-card av-empty-box">Carregando vagas extraídas...</div>
         </div>
       </section>
 
       <!-- TAB 3: HISTÓRICO DE E-MAILS -->
-      <section id="tab-emails" class="hidden space-y-4 av-reveal">
-        <div class="av-card p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-            <input id="emails-search" type="search" class="av-input max-w-xs" placeholder="Filtrar remetente ou assunto..." />
-            <select id="emails-status-filter" class="av-input max-w-[205px]">
+      <section id="tab-emails" class="hidden av-section">
+        <div class="av-card av-card-pad-sm av-toolbar">
+          <div class="av-toolbar-filters">
+            <input id="emails-search" type="search" class="av-input av-input-search" placeholder="Filtrar remetente ou assunto..." />
+            <select id="emails-status-filter" class="av-input av-input-select">
               <option value="RELEVANTES">Relevantes (sem ignorados)</option>
               <option value="SINALIZADO">Sinalizados (Alertas)</option>
               <option value="ENVIADO">Currículos Enviados</option>
@@ -276,47 +248,47 @@
           <button id="btn-emails-refresh" class="av-btn av-btn-secondary">Atualizar Lista</button>
         </div>
 
-        <div class="av-card overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
+        <div class="av-card av-table-wrap">
+          <table class="av-table">
             <thead>
-              <tr class="border-b border-white/[0.08] text-[11px] font-mono-num uppercase tracking-wider text-zinc-400">
-                <th class="py-3.5 px-4">Status</th>
-                <th class="py-3.5 px-4">Assunto & Remetente</th>
-                <th class="py-3.5 px-4 whitespace-nowrap">Data</th>
-                <th class="py-3.5 px-4 text-right">Ações</th>
+              <tr>
+                <th>Status</th>
+                <th>Assunto &amp; Remetente</th>
+                <th>Data</th>
+                <th class="av-td-right">Ações</th>
               </tr>
             </thead>
-            <tbody id="emails-table-body" class="divide-y divide-white/[0.06]">
-              <tr><td colspan="4" class="py-6 px-4 text-center text-zinc-400">Carregando histórico...</td></tr>
+            <tbody id="emails-table-body">
+              <tr><td colspan="4" class="av-empty-box">Carregando histórico...</td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
       <!-- TAB 4: CANDIDATURA DIRETA -->
-      <section id="tab-apply" class="hidden max-w-2xl space-y-4 av-reveal">
-        <div class="av-card p-6 space-y-4">
-          <div>
-            <h2 class="text-base font-semibold text-zinc-100">Enviar Currículo Direto por E-mail</h2>
-            <p class="text-xs text-zinc-400 mt-1">
+      <section id="tab-apply" class="hidden av-section av-narrow">
+        <div class="av-card av-card-pad">
+          <div style="margin-bottom: 1rem;">
+            <h2 class="av-card-title">Enviar Currículo Direto por E-mail</h2>
+            <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.25rem;">
               Dispara seu currículo em PDF via Gmail SMTP autenticado e grava automaticamente no histórico SQLite (com trava anti-duplicidade).
             </p>
           </div>
-          <form id="direct-apply-form" class="space-y-4">
-            <div>
-              <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="apply-to">E-mail do Recrutador / RH *</label>
+          <form id="direct-apply-form" class="av-form">
+            <div class="av-field">
+              <label class="av-label" for="apply-to">E-mail do Recrutador / RH *</label>
               <input id="apply-to" type="email" required class="av-input" placeholder="rh@empresa.com.br" />
             </div>
-            <div>
-              <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="apply-subject">Assunto *</label>
+            <div class="av-field">
+              <label class="av-label" for="apply-subject">Assunto *</label>
               <input id="apply-subject" type="text" required class="av-input" placeholder="Candidatura — Analista / Suporte de TI" />
             </div>
-            <div>
-              <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="apply-body">Mensagem (opcional — vazio usa o texto padrão)</label>
+            <div class="av-field">
+              <label class="av-label" for="apply-body">Mensagem (opcional — vazio usa o texto padrão)</label>
               <textarea id="apply-body" rows="6" class="av-input" placeholder="Olá! Encaminho em anexo meu currículo atualizado..."></textarea>
             </div>
-            <div class="flex items-center justify-between pt-2">
-              <span id="apply-resume-hint" class="text-xs font-mono-num text-zinc-400">Anexo: curriculo.pdf</span>
+            <div class="av-row-between" style="padding-top: 0.25rem;">
+              <span id="apply-resume-hint" class="av-time-sm">Anexo: curriculo.pdf</span>
               <button id="btn-send-direct" type="submit" class="av-btn av-btn-primary">Enviar Currículo com PDF</button>
             </div>
           </form>
@@ -324,115 +296,113 @@
       </section>
 
       <!-- TAB 5: LOGS AO VIVO -->
-      <section id="tab-logs" class="hidden space-y-4 av-reveal">
-        <div class="av-card p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <select id="logs-level-filter" class="av-input max-w-[155px]">
+      <section id="tab-logs" class="hidden av-section">
+        <div class="av-card av-card-pad-sm av-toolbar">
+          <div class="av-row">
+            <select id="logs-level-filter" class="av-input av-input-select" style="max-width: 160px;">
               <option value="">Todos os níveis</option>
               <option value="INFO">INFO</option>
               <option value="WARNING">WARNING</option>
               <option value="ERROR">ERROR</option>
             </select>
-            <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer ml-2">
-              <input id="logs-autorefresh" type="checkbox" checked class="rounded border-zinc-600 accent-teal-400" />
-              <span>Auto-atualizar (8s)</span>
+            <label class="av-checkbox-label">
+              <input id="logs-autorefresh" type="checkbox" checked />
+              <span>Auto-atualizar (15s)</span>
             </label>
           </div>
           <button id="btn-logs-refresh" class="av-btn av-btn-secondary">Atualizar Logs</button>
         </div>
 
-        <div class="av-card p-4">
-          <pre id="logs-terminal" class="av-log-box p-4 text-zinc-200 whitespace-pre-wrap">Carregando logs...</pre>
+        <div class="av-card av-card-pad-sm">
+          <pre id="logs-terminal" class="av-log-box">Carregando logs...</pre>
         </div>
       </section>
 
       <!-- TAB 6: CONFIGURAÇÕES -->
-      <section id="tab-settings" class="hidden space-y-5 av-reveal">
-        <!-- Upload de Currículo PDF -->
-        <div class="av-card p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+      <section id="tab-settings" class="hidden av-section">
+        <div class="av-card av-card-pad">
+          <div class="av-row-between">
             <div>
-              <h2 class="text-base font-semibold text-zinc-100">Currículo em PDF</h2>
-              <p class="text-xs text-zinc-400 mt-0.5">
+              <h2 class="av-card-title">Currículo em PDF</h2>
+              <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.2rem;">
                 Arquivo anexado automaticamente nas respostas e envios diretos (fica salvo apenas neste computador).
               </p>
             </div>
             <span id="settings-resume-badge" class="av-badge badge-pendente">Verificando...</span>
           </div>
 
-          <div id="resume-dropzone" class="av-dropzone p-6 text-center cursor-pointer">
+          <div id="resume-dropzone" class="av-dropzone">
             <input id="resume-file-input" type="file" accept=".pdf,application/pdf" class="hidden" />
-            <p class="text-sm font-medium text-teal-300">Clique aqui ou arraste seu arquivo .PDF</p>
-            <p id="settings-resume-meta" class="text-xs font-mono-num text-zinc-400 mt-1">Tamanho máximo: 15 MB · Validação binária %PDF-</p>
+            <p class="text-teal" style="font-weight: 600;">Clique aqui ou arraste seu arquivo .PDF</p>
+            <p id="settings-resume-meta" class="av-time-sm" style="margin-top: 0.35rem;">Tamanho máximo: 15 MB · Validação binária %PDF-</p>
           </div>
         </div>
 
-        <!-- Formulário de Credenciais e Parâmetros -->
-        <form id="settings-form" class="av-card p-6 space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
+        <form id="settings-form" class="av-card av-card-pad av-form">
+          <div class="av-row-between av-divider-bottom">
             <div>
-              <h2 class="text-base font-semibold text-zinc-100">Conta Gmail & Preferências do Bot</h2>
-              <p class="text-xs text-zinc-400 mt-0.5">
+              <h2 class="av-card-title">Conta Gmail &amp; Preferências do Bot</h2>
+              <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.2rem;">
                 A Senha de App é criptografada no <strong>Cofre do Sistema Operacional (keyring)</strong> e nunca é gravada no <code>.env</code>.
               </p>
             </div>
             <button id="btn-test-auth" type="button" class="av-btn av-btn-secondary">Testar Conexão Gmail</button>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-email">E-mail Gmail</label>
+          <div class="av-form-grid">
+            <div class="av-field">
+              <label class="av-label" for="set-email">E-mail Gmail</label>
               <input id="set-email" type="email" class="av-input" placeholder="seuemail@gmail.com" />
             </div>
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label class="block text-xs font-medium text-zinc-300" for="set-password">Senha de App (16 letras)</label>
-                <span id="set-pwd-status" class="text-[11px] font-mono-num text-zinc-400"></span>
+            <div class="av-field">
+              <div class="av-row-between">
+                <label class="av-label" for="set-password">Senha de App (16 letras)</label>
+                <span id="set-pwd-status" class="av-time-sm"></span>
               </div>
               <input id="set-password" type="password" autocomplete="new-password" class="av-input" placeholder="Deixe vazio para manter a senha atual no cofre" />
             </div>
 
-            <div>
-              <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-sender-name">Nome de Exibição (Remetente)</label>
+            <div class="av-field">
+              <label class="av-label" for="set-sender-name">Nome de Exibição (Remetente)</label>
               <input id="set-sender-name" type="text" class="av-input" placeholder="Seu Nome Completo" />
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-interval">Intervalo (min)</label>
+            <div class="av-form-subgrid">
+              <div class="av-field">
+                <label class="av-label" for="set-interval">Intervalo (min)</label>
                 <input id="set-interval" type="number" min="1" max="1440" class="av-input font-mono-num" />
               </div>
-              <div>
-                <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-max-results">Máx. e-mails/ciclo</label>
+              <div class="av-field">
+                <label class="av-label" for="set-max-results">Máx. e-mails/ciclo</label>
                 <input id="set-max-results" type="number" min="1" max="100" class="av-input font-mono-num" />
               </div>
             </div>
 
-            <div>
-              <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-flag-label">Label Gmail (Vagas Manuais)</label>
+            <div class="av-field">
+              <label class="av-label" for="set-flag-label">Label Gmail (Vagas Manuais)</label>
               <input id="set-flag-label" type="text" class="av-input font-mono-num" placeholder="AutoVaga/Vagas" />
             </div>
-            <div>
-              <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-prefix">Prefixo de Resposta</label>
+            <div class="av-field">
+              <label class="av-label" for="set-prefix">Prefixo de Resposta</label>
               <input id="set-prefix" type="text" class="av-input font-mono-num" placeholder="Re: " />
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-kw-pos">Palavras-chave Positivas (separadas por vírgula)</label>
+          <div class="av-field">
+            <label class="av-label" for="set-kw-pos">Palavras-chave Positivas (separadas por vírgula)</label>
             <textarea id="set-kw-pos" rows="3" class="av-input"></textarea>
           </div>
 
-          <div>
-            <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-kw-neg">Palavras-chave Negativas / Bloqueio (separadas por vírgula)</label>
+          <div class="av-field">
+            <label class="av-label" for="set-kw-neg">Palavras-chave Negativas / Bloqueio (separadas por vírgula)</label>
             <textarea id="set-kw-neg" rows="2" class="av-input"></textarea>
           </div>
 
-          <div>
-            <label class="block text-xs font-medium text-zinc-300 mb-1.5" for="set-reply-body">Texto Padrão da Resposta Automática</label>
+          <div class="av-field">
+            <label class="av-label" for="set-reply-body">Texto Padrão da Resposta Automática</label>
             <textarea id="set-reply-body" rows="4" class="av-input"></textarea>
           </div>
 
-          <div class="flex justify-end pt-2">
+          <div style="display: flex; justify-content: flex-end; padding-top: 0.25rem;">
             <button id="btn-save-settings" type="submit" class="av-btn av-btn-primary">Salvar Configurações</button>
           </div>
         </form>
@@ -440,7 +410,7 @@
     </main>
   </div>
 
-  <script src="/static/demo-mock.js?v=2.3"></script>
-  <script src="/static/app.js?v=2.3"></script>
+  <script src="/static/demo-mock.js?v=3.0"></script>
+  <script src="/static/app.js?v=3.0"></script>
 </body>
 </html>

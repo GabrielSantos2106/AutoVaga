@@ -16,7 +16,9 @@ from typing import Any
 
 from config.settings import AppSettings
 from main import CurriculumBotOrchestrator
-from src.database import DatabaseManager
+from src.database import DatabaseManager, EnvioStatus
+from src.imap_smtp import ImapGmailReader
+from src.job_extractor import extract_jobs_from_rfc2822
 
 logger = logging.getLogger("autovaga.web.controller")
 
@@ -241,6 +243,15 @@ class BotDaemonController:
             )
             orchestrator.db.init_db()
             summary = orchestrator.run_cycle()
+
+            # Se novos alertas foram sinalizados, já extrai seus links diretos via BODY.PEEK[]
+            if not dry_run and summary.get("sinalizados", 0) > 0 and settings.use_app_password:
+                self._auto_extract_recent_flagged(
+                    settings=settings,
+                    db=orchestrator.db,
+                    limit=min(5, int(summary["sinalizados"])),
+                )
+
             now_iso = datetime.now().astimezone().isoformat(timespec="seconds")
             with self._state_lock:
                 self._last_cycle_at = now_iso
@@ -288,6 +299,46 @@ class BotDaemonController:
                         ).isoformat(timespec="seconds")
 
             self._scheduler_stop_event.wait(timeout=1.0)
+
+    @staticmethod
+    def _auto_extract_recent_flagged(
+        settings: AppSettings,
+        db: DatabaseManager,
+        limit: int = 5,
+    ) -> None:
+        """Extrai automaticamente links diretos dos alertas recém-sinalizados sem marcar como lidos."""
+        recent_flagged = db.list_recent(status=EnvioStatus.SINALIZADO, limit=limit)
+        if not recent_flagged:
+            return
+        reader = ImapGmailReader(
+            email_address=settings.gmail_email,
+            app_password=settings.gmail_app_password,
+            max_results=settings.max_results,
+        )
+        total_saved = 0
+        try:
+            for item in recent_flagged:
+                try:
+                    raw = reader.fetch_raw_by_gmail_id(item.message_id)
+                    parsed = extract_jobs_from_rfc2822(
+                        item.message_id,
+                        raw,
+                        keywords_interest=settings.keywords_interest,
+                        only_relevant=True,
+                    )
+                    direct = [j.to_dict() for j in parsed.jobs if j.is_direct_job]
+                    total_saved += db.save_extracted_jobs(
+                        message_id=item.message_id,
+                        jobs=direct,
+                        remetente=parsed.sender,
+                        assunto_email=parsed.subject,
+                    )
+                except Exception as exc:
+                    logger.debug("Falha ao auto-extrair vaga de '%s': %s", item.message_id, exc)
+        finally:
+            reader.close()
+        if total_saved > 0:
+            logger.info("Auto-extração pós-ciclo salvou %d nova(s) vaga(s) direta(s).", total_saved)
 
     def shutdown(self) -> None:
         """Encerra graciosamente threads em segundo plano ao fechar o servidor."""
