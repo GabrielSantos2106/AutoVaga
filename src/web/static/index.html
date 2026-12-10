@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.1" />
 </head>
 <body>
   <!-- Toast Stack -->
@@ -23,7 +23,7 @@
       <div class="av-container av-demo-bar-inner av-row-between">
         <div class="av-row">
           <span class="av-badge badge-platform">LIVE DEMO · SANDBOX</span>
-          <span class="av-muted">
+          <span class="av-muted" data-i18n-html="demo.desc">
             Demonstração interativa com dados simulados — clique em <strong>Rodar Ciclo</strong>, <strong>Extrair Vagas</strong> ou navegue pelas abas.
           </span>
         </div>
@@ -32,6 +32,7 @@
           target="_blank"
           rel="noopener noreferrer"
           class="av-link"
+          data-i18n="demo.github"
         >
           GitHub · Rodar Localmente ↗
         </a>
@@ -46,19 +47,30 @@
           <span class="av-brand-sep" aria-hidden="true">/</span>
           <span id="engine-status-pill" class="av-status-inline paused">
             <span id="engine-dot" class="av-status-dot"></span>
-            <span id="engine-status-text">Carregando...</span>
+            <span id="engine-status-text" data-i18n="status.loading">Carregando...</span>
           </span>
           <span id="header-account-info" class="av-account-sub font-mono-num"></span>
         </div>
 
         <div class="av-row">
-          <button id="btn-run-now" class="av-btn av-btn-primary" title="Verificar caixa de entrada imediatamente">
+          <button
+            id="btn-lang-toggle"
+            type="button"
+            class="av-btn av-btn-secondary av-btn-sm av-lang-btn font-mono-num"
+            title="Alternar idioma / Switch language"
+            aria-label="Alternar idioma"
+          >
+            <span id="lang-opt-pt" class="av-lang-active">PT</span>
+            <span class="av-lang-sep">/</span>
+            <span id="lang-opt-en">EN</span>
+          </button>
+          <button id="btn-run-now" class="av-btn av-btn-primary" data-i18n="btn.runCycle" data-i18n-title="btn.runCycleTitle" title="Verificar caixa de entrada imediatamente">
             Rodar Ciclo
           </button>
-          <button id="btn-extract-batch" class="av-btn av-btn-secondary" title="Extrair links diretos dos alertas sinalizados">
+          <button id="btn-extract-batch" class="av-btn av-btn-secondary" data-i18n="btn.extractJobs" data-i18n-title="btn.extractJobsTitle" title="Extrair links diretos dos alertas sinalizados">
             Extrair Vagas
           </button>
-          <button id="btn-toggle-bot" class="av-btn av-btn-success">
+          <button id="btn-toggle-bot" class="av-btn av-btn-success" data-i18n="btn.startBot">
             Iniciar Bot
           </button>
         </div>
@@ -67,18 +79,18 @@
       <!-- Command Dock Tabs -->
       <div class="av-container av-nav-wrap">
         <nav class="av-nav-dock" aria-label="Abas principais">
-          <button class="av-tab-btn active" data-tab="overview">Visão Geral</button>
+          <button class="av-tab-btn active" data-tab="overview" data-i18n="tab.overview">Visão Geral</button>
           <button class="av-tab-btn" data-tab="jobs">
-            Vagas Extraídas
+            <span data-i18n="tab.jobs">Vagas Extraídas</span>
             <span id="tab-badge-jobs" class="av-badge av-badge-mini badge-pendente">0</span>
           </button>
           <button class="av-tab-btn" data-tab="emails">
-            Histórico de E-mails
+            <span data-i18n="tab.emails">Histórico de E-mails</span>
             <span id="tab-badge-emails" class="av-badge av-badge-mini badge-platform">0</span>
           </button>
-          <button class="av-tab-btn" data-tab="apply">Candidatura Direta</button>
-          <button class="av-tab-btn" data-tab="logs">Logs ao Vivo</button>
-          <button class="av-tab-btn" data-tab="settings">Configurações</button>
+          <button class="av-tab-btn" data-tab="apply" data-i18n="tab.apply">Candidatura Direta</button>
+          <button class="av-tab-btn" data-tab="logs" data-i18n="tab.logs">Logs ao Vivo</button>
+          <button class="av-tab-btn" data-tab="settings" data-i18n="tab.settings">Configurações</button>
         </nav>
       </div>
     </header>
@@ -87,12 +99,12 @@
       <!-- Smart Onboarding Banner -->
       <section id="onboarding-banner" class="hidden av-card av-card-pad-sm av-onboarding av-row-between">
         <div>
-          <h2 class="av-onboarding-title">Configuração inicial pendente neste computador</h2>
-          <p id="onboarding-missing-text" class="av-onboarding-desc">
+          <h2 class="av-onboarding-title" data-i18n="onboarding.title">Configuração inicial pendente neste computador</h2>
+          <p id="onboarding-missing-text" class="av-onboarding-desc" data-i18n="onboarding.desc">
             Complete as credenciais e o envio do currículo PDF para ativar o envio automático.
           </p>
         </div>
-        <button id="btn-go-onboarding" class="av-btn av-btn-primary">Configurar Agora</button>
+        <button id="btn-go-onboarding" class="av-btn av-btn-primary" data-i18n="onboarding.cta">Configurar Agora</button>
       </section>
 
       <!-- TAB 1: VISÃO GERAL -->
@@ -101,18 +113,18 @@
           <div class="av-card av-card-pad av-kpi-hero">
             <div class="av-row-between" style="align-items: flex-start;">
               <div>
-                <p class="av-kpi-label">E-mails Processados</p>
+                <p class="av-kpi-label" data-i18n="kpi.processed">E-mails Processados</p>
                 <p id="kpi-total" class="av-kpi-value av-kpi-xl">0</p>
               </div>
               <span class="av-badge badge-platform">SQLITE · WAL</span>
             </div>
             <div class="av-kpi-hero-sub">
               <div>
-                <p class="av-kpi-label">Currículos Enviados</p>
+                <p class="av-kpi-label" data-i18n="kpi.sent">Currículos Enviados</p>
                 <p id="kpi-enviado" class="av-kpi-value av-kpi-md text-emerald">0</p>
               </div>
               <div>
-                <p class="av-kpi-label">Aplicações Feitas</p>
+                <p class="av-kpi-label" data-i18n="kpi.applied">Aplicações Feitas</p>
                 <p id="kpi-aplicado" class="av-kpi-value av-kpi-md text-teal">0</p>
               </div>
             </div>
@@ -120,30 +132,30 @@
 
           <div class="av-kpi-grid">
             <div class="av-card av-card-pad-sm av-card-interactive av-kpi-tile">
-              <p class="av-kpi-label">Alertas Sinalizados</p>
+              <p class="av-kpi-label" data-i18n="kpi.flagged">Alertas Sinalizados</p>
               <div>
                 <p id="kpi-sinalizado" class="av-kpi-value av-kpi-lg text-amber">0</p>
-                <p class="av-kpi-hint">Aguardando triagem</p>
+                <p class="av-kpi-hint" data-i18n="kpi.flaggedHint">Aguardando triagem</p>
               </div>
             </div>
             <div class="av-card av-card-pad-sm av-card-interactive av-kpi-tile">
-              <p class="av-kpi-label">Vagas Pendentes</p>
+              <p class="av-kpi-label" data-i18n="kpi.pendingJobs">Vagas Pendentes</p>
               <div>
                 <p id="kpi-jobs-pending" class="av-kpi-value av-kpi-lg text-teal">0</p>
-                <p class="av-kpi-hint">Links prontos na fila</p>
+                <p class="av-kpi-hint" data-i18n="kpi.pendingJobsHint">Links prontos na fila</p>
               </div>
             </div>
             <div class="av-card av-card-pad-sm av-card-interactive av-kpi-tile">
-              <p class="av-kpi-label">Erros de Ciclo</p>
+              <p class="av-kpi-label" data-i18n="kpi.errors">Erros de Ciclo</p>
               <div>
                 <p id="kpi-erro" class="av-kpi-value av-kpi-lg text-rose">0</p>
-                <p class="av-kpi-hint">Falhas registradas</p>
+                <p class="av-kpi-hint" data-i18n="kpi.errorsHint">Falhas registradas</p>
               </div>
             </div>
             <div class="av-card av-card-pad-sm av-card-interactive av-kpi-tile">
-              <p class="av-kpi-label">Simulação Segura</p>
+              <p class="av-kpi-label" data-i18n="kpi.dryRun">Simulação Segura</p>
               <div style="display: flex; flex-direction: column; gap: 0.55rem;">
-                <p class="av-kpi-hint" style="margin-top: 0;">Teste filtros sem disparar e-mail nem gravar no banco.</p>
+                <p class="av-kpi-hint" style="margin-top: 0;" data-i18n="kpi.dryRunHint">Teste filtros sem disparar e-mail nem gravar no banco.</p>
                 <button id="btn-run-dry" class="av-btn av-btn-secondary av-btn-sm av-btn-full">Dry-Run</button>
               </div>
             </div>
@@ -153,28 +165,28 @@
         <div class="av-bento-split">
           <div class="av-card av-card-pad av-col-4">
             <div class="av-row-between">
-              <h2 class="av-card-title">Telemetria do Motor</h2>
+              <h2 class="av-card-title" data-i18n="telemetry.title">Telemetria do Motor</h2>
               <span class="av-kpi-label">LOCAL</span>
             </div>
             <dl class="av-dl">
               <div class="av-dl-row">
-                <dt>Intervalo automático</dt>
+                <dt data-i18n="telemetry.interval">Intervalo automático</dt>
                 <dd id="info-interval" class="font-mono-num">—</dd>
               </div>
               <div class="av-dl-row">
-                <dt>Última verificação</dt>
+                <dt data-i18n="telemetry.lastCheck">Última verificação</dt>
                 <dd id="info-last-cycle" class="font-mono-num">—</dd>
               </div>
               <div class="av-dl-row">
-                <dt>Próxima verificação</dt>
+                <dt data-i18n="telemetry.nextCheck">Próxima verificação</dt>
                 <dd id="info-next-cycle" class="font-mono-num">—</dd>
               </div>
               <div class="av-dl-row">
-                <dt>Currículo PDF</dt>
+                <dt data-i18n="telemetry.resume">Currículo PDF</dt>
                 <dd id="info-resume" class="font-mono-num">—</dd>
               </div>
               <div class="av-dl-row">
-                <dt>Label no Gmail</dt>
+                <dt data-i18n="telemetry.label">Label no Gmail</dt>
                 <dd id="info-label" class="font-mono-num text-teal">—</dd>
               </div>
             </dl>
@@ -182,21 +194,21 @@
 
           <div class="av-card av-card-pad av-col-8">
             <div class="av-row-between">
-              <h2 class="av-card-title">Atividade Recente (Relevantes)</h2>
-              <button data-goto-tab="emails" class="av-link">Ver histórico →</button>
+              <h2 class="av-card-title" data-i18n="recent.title">Atividade Recente (Relevantes)</h2>
+              <button data-goto-tab="emails" class="av-link" data-i18n="recent.viewHistory">Ver histórico →</button>
             </div>
             <div id="overview-recent-list" class="av-stack-sm">
-              <p class="av-dim" style="font-size: 0.78rem;">Carregando registros...</p>
+              <p class="av-dim" style="font-size: 0.78rem;" data-i18n="common.loadingRecords">Carregando registros...</p>
             </div>
           </div>
         </div>
 
         <div class="av-card av-card-pad">
           <div class="av-row-between">
-            <h2 class="av-card-title">Logs Recentes</h2>
-            <button data-goto-tab="logs" class="av-link">Abrir terminal →</button>
+            <h2 class="av-card-title" data-i18n="logs.recentTitle">Logs Recentes</h2>
+            <button data-goto-tab="logs" class="av-link" data-i18n="logs.openTerminal">Abrir terminal →</button>
           </div>
-          <pre id="overview-logs-preview" class="av-log-box av-log-preview">Carregando logs...</pre>
+          <pre id="overview-logs-preview" class="av-log-box av-log-preview" data-i18n="logs.loading">Carregando logs...</pre>
         </div>
       </section>
 
@@ -204,15 +216,15 @@
       <section id="tab-jobs" class="hidden av-section">
         <div class="av-card av-card-pad-sm av-toolbar">
           <div class="av-toolbar-filters">
-            <input id="jobs-search" type="search" class="av-input av-input-search" placeholder="Buscar por cargo, empresa ou assunto..." />
+            <input id="jobs-search" type="search" class="av-input av-input-search" data-i18n-placeholder="jobs.searchPlaceholder" placeholder="Buscar por cargo, empresa ou assunto..." />
             <select id="jobs-status-filter" class="av-input av-input-select">
-              <option value="PENDENTE">Pendentes</option>
-              <option value="APLICADO">Aplicadas</option>
-              <option value="DESCARTADO">Descartadas</option>
-              <option value="TODOS">Todas</option>
+              <option value="PENDENTE" data-i18n="jobs.filterPending">Pendentes</option>
+              <option value="APLICADO" data-i18n="jobs.filterApplied">Aplicadas</option>
+              <option value="DESCARTADO" data-i18n="jobs.filterDiscarded">Descartadas</option>
+              <option value="TODOS" data-i18n="jobs.filterAll">Todas</option>
             </select>
             <select id="jobs-platform-filter" class="av-input av-input-select">
-              <option value="">Todas plataformas</option>
+              <option value="" data-i18n="jobs.allPlatforms">Todas plataformas</option>
               <option value="linkedin">LinkedIn</option>
               <option value="indeed">Indeed</option>
               <option value="glassdoor">Glassdoor</option>
@@ -221,11 +233,11 @@
               <option value="infojobs">InfoJobs</option>
             </select>
           </div>
-          <button id="btn-jobs-extract-now" class="av-btn av-btn-primary">Extrair Novos Links via IMAP</button>
+          <button id="btn-jobs-extract-now" class="av-btn av-btn-primary" data-i18n="jobs.extractBtn">Extrair Novos Links via IMAP</button>
         </div>
 
         <div id="jobs-list" class="av-jobs-grid">
-          <div class="av-card av-empty-box">Carregando vagas extraídas...</div>
+          <div class="av-card av-empty-box" data-i18n="jobs.loading">Carregando vagas extraídas...</div>
         </div>
       </section>
 
@@ -233,33 +245,33 @@
       <section id="tab-emails" class="hidden av-section">
         <div class="av-card av-card-pad-sm av-toolbar">
           <div class="av-toolbar-filters">
-            <input id="emails-search" type="search" class="av-input av-input-search" placeholder="Filtrar remetente ou assunto..." />
+            <input id="emails-search" type="search" class="av-input av-input-search" data-i18n-placeholder="emails.searchPlaceholder" placeholder="Filtrar remetente ou assunto..." />
             <select id="emails-status-filter" class="av-input av-input-select">
-              <option value="RELEVANTES">Relevantes (sem ignorados)</option>
-              <option value="SINALIZADO">Sinalizados (Alertas)</option>
-              <option value="ENVIADO">Currículos Enviados</option>
-              <option value="APLICADO">Aplicados</option>
-              <option value="DESCARTADO">Descartados</option>
-              <option value="ERRO">Erros</option>
-              <option value="IGNORADO">Ignorados</option>
-              <option value="TODOS">Todos</option>
+              <option value="RELEVANTES" data-i18n="emails.filterRelevant">Relevantes (sem ignorados)</option>
+              <option value="SINALIZADO" data-i18n="emails.filterFlagged">Sinalizados (Alertas)</option>
+              <option value="ENVIADO" data-i18n="emails.filterSent">Currículos Enviados</option>
+              <option value="APLICADO" data-i18n="emails.filterApplied">Aplicados</option>
+              <option value="DESCARTADO" data-i18n="emails.filterDiscarded">Descartados</option>
+              <option value="ERRO" data-i18n="emails.filterError">Erros</option>
+              <option value="IGNORADO" data-i18n="emails.filterIgnored">Ignorados</option>
+              <option value="TODOS" data-i18n="emails.filterAll">Todos</option>
             </select>
           </div>
-          <button id="btn-emails-refresh" class="av-btn av-btn-secondary">Atualizar Lista</button>
+          <button id="btn-emails-refresh" class="av-btn av-btn-secondary" data-i18n="emails.refreshBtn">Atualizar Lista</button>
         </div>
 
         <div class="av-card av-table-wrap">
           <table class="av-table">
             <thead>
               <tr>
-                <th>Status</th>
-                <th>Assunto &amp; Remetente</th>
-                <th>Data</th>
-                <th class="av-td-right">Ações</th>
+                <th data-i18n="emails.colStatus">Status</th>
+                <th data-i18n="emails.colSubject">Assunto &amp; Remetente</th>
+                <th data-i18n="emails.colDate">Data</th>
+                <th class="av-td-right" data-i18n="emails.colActions">Ações</th>
               </tr>
             </thead>
             <tbody id="emails-table-body">
-              <tr><td colspan="4" class="av-empty-box">Carregando histórico...</td></tr>
+              <tr><td colspan="4" class="av-empty-box" data-i18n="emails.loading">Carregando histórico...</td></tr>
             </tbody>
           </table>
         </div>
@@ -269,27 +281,27 @@
       <section id="tab-apply" class="hidden av-section av-narrow">
         <div class="av-card av-card-pad">
           <div style="margin-bottom: 1rem;">
-            <h2 class="av-card-title">Enviar Currículo Direto por E-mail</h2>
-            <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.25rem;">
+            <h2 class="av-card-title" data-i18n="apply.title">Enviar Currículo Direto por E-mail</h2>
+            <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.25rem;" data-i18n="apply.subtitle">
               Dispara seu currículo em PDF via Gmail SMTP autenticado e grava automaticamente no histórico SQLite (com trava anti-duplicidade).
             </p>
           </div>
           <form id="direct-apply-form" class="av-form">
             <div class="av-field">
-              <label class="av-label" for="apply-to">E-mail do Recrutador / RH *</label>
-              <input id="apply-to" type="email" required class="av-input" placeholder="rh@empresa.com.br" />
+              <label class="av-label" for="apply-to" data-i18n="apply.toLabel">E-mail do Recrutador / RH *</label>
+              <input id="apply-to" type="email" required class="av-input" data-i18n-placeholder="apply.toPlaceholder" placeholder="rh@empresa.com.br" />
             </div>
             <div class="av-field">
-              <label class="av-label" for="apply-subject">Assunto *</label>
-              <input id="apply-subject" type="text" required class="av-input" placeholder="Candidatura — Analista / Suporte de TI" />
+              <label class="av-label" for="apply-subject" data-i18n="apply.subjectLabel">Assunto *</label>
+              <input id="apply-subject" type="text" required class="av-input" data-i18n-placeholder="apply.subjectPlaceholder" placeholder="Candidatura — Analista / Suporte de TI" />
             </div>
             <div class="av-field">
-              <label class="av-label" for="apply-body">Mensagem (opcional — vazio usa o texto padrão)</label>
-              <textarea id="apply-body" rows="6" class="av-input" placeholder="Olá! Encaminho em anexo meu currículo atualizado..."></textarea>
+              <label class="av-label" for="apply-body" data-i18n="apply.bodyLabel">Mensagem (opcional — vazio usa o texto padrão)</label>
+              <textarea id="apply-body" rows="6" class="av-input" data-i18n-placeholder="apply.bodyPlaceholder" placeholder="Olá! Encaminho em anexo meu currículo atualizado..."></textarea>
             </div>
             <div class="av-row-between" style="padding-top: 0.25rem;">
               <span id="apply-resume-hint" class="av-time-sm">Anexo: curriculo.pdf</span>
-              <button id="btn-send-direct" type="submit" class="av-btn av-btn-primary">Enviar Currículo com PDF</button>
+              <button id="btn-send-direct" type="submit" class="av-btn av-btn-primary" data-i18n="apply.submitBtn">Enviar Currículo com PDF</button>
             </div>
           </form>
         </div>
@@ -300,21 +312,21 @@
         <div class="av-card av-card-pad-sm av-toolbar">
           <div class="av-row">
             <select id="logs-level-filter" class="av-input av-input-select" style="max-width: 160px;">
-              <option value="">Todos os níveis</option>
+              <option value="" data-i18n="logs.allLevels">Todos os níveis</option>
               <option value="INFO">INFO</option>
               <option value="WARNING">WARNING</option>
               <option value="ERROR">ERROR</option>
             </select>
             <label class="av-checkbox-label">
               <input id="logs-autorefresh" type="checkbox" checked />
-              <span>Auto-atualizar (15s)</span>
+              <span data-i18n="logs.autoRefresh">Auto-atualizar (15s)</span>
             </label>
           </div>
-          <button id="btn-logs-refresh" class="av-btn av-btn-secondary">Atualizar Logs</button>
+          <button id="btn-logs-refresh" class="av-btn av-btn-secondary" data-i18n="logs.refreshBtn">Atualizar Logs</button>
         </div>
 
         <div class="av-card av-card-pad-sm">
-          <pre id="logs-terminal" class="av-log-box">Carregando logs...</pre>
+          <pre id="logs-terminal" class="av-log-box" data-i18n="logs.loading">Carregando logs...</pre>
         </div>
       </section>
 
@@ -323,94 +335,107 @@
         <div class="av-card av-card-pad">
           <div class="av-row-between">
             <div>
-              <h2 class="av-card-title">Currículo em PDF</h2>
-              <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.2rem;">
+              <h2 class="av-card-title" data-i18n="settings.resumeTitle">Currículo em PDF</h2>
+              <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.2rem;" data-i18n="settings.resumeDesc">
                 Arquivo anexado automaticamente nas respostas e envios diretos (fica salvo apenas neste computador).
               </p>
             </div>
-            <span id="settings-resume-badge" class="av-badge badge-pendente">Verificando...</span>
+            <span id="settings-resume-badge" class="av-badge badge-pendente" data-i18n="status.checking">Verificando...</span>
           </div>
 
           <div id="resume-dropzone" class="av-dropzone">
             <input id="resume-file-input" type="file" accept=".pdf,application/pdf" class="hidden" />
-            <p class="text-teal" style="font-weight: 600;">Clique aqui ou arraste seu arquivo .PDF</p>
-            <p id="settings-resume-meta" class="av-time-sm" style="margin-top: 0.35rem;">Tamanho máximo: 15 MB · Validação binária %PDF-</p>
+            <p class="text-teal" style="font-weight: 600;" data-i18n="settings.dropzoneTitle">Clique aqui ou arraste seu arquivo .PDF</p>
+            <p id="settings-resume-meta" class="av-time-sm" style="margin-top: 0.35rem;" data-i18n="settings.dropzoneMeta">Tamanho máximo: 15 MB · Validação binária %PDF-</p>
           </div>
         </div>
 
         <form id="settings-form" class="av-card av-card-pad av-form">
           <div class="av-row-between av-divider-bottom">
             <div>
-              <h2 class="av-card-title">Conta Gmail &amp; Preferências do Bot</h2>
-              <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.2rem;">
+              <h2 class="av-card-title" data-i18n="settings.accountTitle">Conta Gmail &amp; Preferências do Bot</h2>
+              <p class="av-muted" style="font-size: 0.78rem; margin-top: 0.2rem;" data-i18n-html="settings.accountDesc">
                 A Senha de App é criptografada no <strong>Cofre do Sistema Operacional (keyring)</strong> e nunca é gravada no <code>.env</code>.
               </p>
             </div>
-            <button id="btn-test-auth" type="button" class="av-btn av-btn-secondary">Testar Conexão Gmail</button>
+            <button id="btn-test-auth" type="button" class="av-btn av-btn-secondary" data-i18n="settings.testAuthBtn">Testar Conexão Gmail</button>
           </div>
 
           <div class="av-form-grid">
             <div class="av-field">
-              <label class="av-label" for="set-email">E-mail Gmail</label>
-              <input id="set-email" type="email" class="av-input" placeholder="seuemail@gmail.com" />
+              <label class="av-label" for="set-email" data-i18n="settings.emailLabel">E-mail Gmail</label>
+              <input id="set-email" type="email" class="av-input" data-i18n-placeholder="settings.emailPlaceholder" placeholder="seuemail@gmail.com" />
             </div>
             <div class="av-field">
               <div class="av-row-between">
-                <label class="av-label" for="set-password">Senha de App (16 letras)</label>
+                <label class="av-label" for="set-password" data-i18n="settings.passwordLabel">Senha de App (16 letras)</label>
                 <span id="set-pwd-status" class="av-time-sm"></span>
               </div>
-              <input id="set-password" type="password" autocomplete="new-password" class="av-input" placeholder="Deixe vazio para manter a senha atual no cofre" />
+              <input id="set-password" type="password" autocomplete="new-password" class="av-input" data-i18n-placeholder="settings.passwordPlaceholder" placeholder="Deixe vazio para manter a senha atual no cofre" />
             </div>
 
             <div class="av-field">
-              <label class="av-label" for="set-sender-name">Nome de Exibição (Remetente)</label>
-              <input id="set-sender-name" type="text" class="av-input" placeholder="Seu Nome Completo" />
+              <label class="av-label" for="set-sender-name" data-i18n="settings.senderNameLabel">Nome de Exibição (Remetente)</label>
+              <input id="set-sender-name" type="text" class="av-input" data-i18n-placeholder="settings.senderNamePlaceholder" placeholder="Seu Nome Completo" />
             </div>
             <div class="av-form-subgrid">
               <div class="av-field">
-                <label class="av-label" for="set-interval">Intervalo (min)</label>
+                <label class="av-label" for="set-interval" data-i18n="settings.intervalLabel">Intervalo (min)</label>
                 <input id="set-interval" type="number" min="1" max="1440" class="av-input font-mono-num" />
               </div>
               <div class="av-field">
-                <label class="av-label" for="set-max-results">Máx. e-mails/ciclo</label>
+                <label class="av-label" for="set-max-results" data-i18n="settings.maxResultsLabel">Máx. e-mails/ciclo</label>
                 <input id="set-max-results" type="number" min="1" max="100" class="av-input font-mono-num" />
               </div>
             </div>
 
             <div class="av-field">
-              <label class="av-label" for="set-flag-label">Label Gmail (Vagas Manuais)</label>
+              <label class="av-label" for="set-flag-label" data-i18n="settings.flagLabel">Label Gmail (Vagas Manuais)</label>
               <input id="set-flag-label" type="text" class="av-input font-mono-num" placeholder="AutoVaga/Vagas" />
             </div>
             <div class="av-field">
-              <label class="av-label" for="set-prefix">Prefixo de Resposta</label>
+              <label class="av-label" for="set-prefix" data-i18n="settings.prefixLabel">Prefixo de Resposta</label>
               <input id="set-prefix" type="text" class="av-input font-mono-num" placeholder="Re: " />
             </div>
           </div>
 
           <div class="av-field">
-            <label class="av-label" for="set-kw-pos">Palavras-chave Positivas (separadas por vírgula)</label>
+            <label class="av-label" for="set-kw-pos" data-i18n="settings.kwPosLabel">Palavras-chave Positivas (separadas por vírgula)</label>
             <textarea id="set-kw-pos" rows="3" class="av-input"></textarea>
           </div>
 
           <div class="av-field">
-            <label class="av-label" for="set-kw-neg">Palavras-chave Negativas / Bloqueio (separadas por vírgula)</label>
+            <label class="av-label" for="set-kw-neg" data-i18n="settings.kwNegLabel">Palavras-chave Negativas / Bloqueio (separadas por vírgula)</label>
             <textarea id="set-kw-neg" rows="2" class="av-input"></textarea>
           </div>
 
           <div class="av-field">
-            <label class="av-label" for="set-reply-body">Texto Padrão da Resposta Automática</label>
+            <label class="av-label" for="set-reply-body" data-i18n="settings.replyBodyLabel">Texto Padrão da Resposta Automática</label>
             <textarea id="set-reply-body" rows="4" class="av-input"></textarea>
           </div>
 
           <div style="display: flex; justify-content: flex-end; padding-top: 0.25rem;">
-            <button id="btn-save-settings" type="submit" class="av-btn av-btn-primary">Salvar Configurações</button>
+            <button id="btn-save-settings" type="submit" class="av-btn av-btn-primary" data-i18n="settings.saveBtn">Salvar Configurações</button>
           </div>
         </form>
       </section>
     </main>
+
+    <!-- Minimal Footer -->
+    <footer class="av-footer">
+      <div class="av-container av-footer-inner">
+        <span data-i18n="footer.prefix">Criado por</span>
+        <a
+          href="https://github.com/GabrielSantos2106"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="av-footer-author"
+        >Gabriel dos Santos Gonçalves</a>
+      </div>
+    </footer>
   </div>
 
-  <script src="/static/demo-mock.js?v=3.0"></script>
-  <script src="/static/app.js?v=3.0"></script>
+  <script src="/static/demo-mock.js?v=3.1"></script>
+  <script src="/static/app.js?v=3.1"></script>
 </body>
 </html>
