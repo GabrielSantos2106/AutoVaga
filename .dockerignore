@@ -1,0 +1,22 @@
+# Ambientes virtuais e caches Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Controle de versão e CI
+.git/
+.github/
+
+# Segredos, banco de dados local, logs e currículos pessoais (montados via volume em runtime)
+.env
+credentials/*.json
+credentials/*.tmp
+data/*.db*
+logs/*.log*
+assets/*
+!assets/.gitkeep

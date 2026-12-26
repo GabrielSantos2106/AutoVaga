@@ -1,0 +1,19 @@
+services:
+  autovaga:
+    build: .
+    container_name: autovaga
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      WEB_HOST: "0.0.0.0"
+      WEB_PORT: "8000"
+    volumes:
+      # Banco SQLite (WAL) e logs persistem no host mesmo recriando o container
+      - ./data:/app/data
+      - ./logs:/app/logs
+      # Currículo em PDF montado em modo somente-leitura (ro)
+      - ./assets:/app/assets:ro
+    restart: unless-stopped

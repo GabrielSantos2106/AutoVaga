@@ -27,6 +27,11 @@ AutoVaga/
 │   ├── sender.py           # Composição MIME com validação binária de PDF (%PDF-) e threading
 │   └── web/                # Interface Web Local (FastAPI + HTML/Tailwind/JS + proteção anti-CSRF)
 ├── .env.example            # Template documentado de variáveis de ambiente
+├── .dockerignore           # Isolamento de segredos, banco local e currículos no build Docker
+├── .github/workflows/ci.yml # Pipeline CI (pytest + build/smoke-test Docker em Linux)
+├── Dockerfile              # Imagem enxuta Python 3.12 (non-root + healthcheck nativo)
+├── docker-compose.yml      # Orquestração com volumes persistentes (data, logs e assets:ro)
+├── tests/                  # Testes unitários e de integração da API FastAPI
 ├── app.py                  # Ponto de entrada do Painel Web Local (FastAPI + agendador integrado)
 ├── main.py                 # Orquestrador CLI com agendador e desligamento gracioso
 └── requirements.txt        # Dependências do projeto
@@ -86,6 +91,16 @@ python main.py --dry-run --once
 
 # Iniciar monitoramento contínuo agendado via terminal:
 python main.py
+```
+
+### 4. Executar via Docker (Linux / Windows / macOS) e Testes
+
+```bash
+# Subir o painel web em container isolado (com volumes persistentes para data/, logs/ e assets/):
+docker compose up -d --build
+
+# Rodar a suíte de testes localmente:
+python -m unittest discover -s tests -v
 ```
 
 ---
